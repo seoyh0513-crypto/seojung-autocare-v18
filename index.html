@@ -153,9 +153,9 @@ details.hintbox div{margin-top:6px;line-height:1.6}
       <div class="quickbar no-print">
         <b style="font-size:12px;color:var(--main);">⚡ 선택 부품 담기</b>
         <button class="btn" onclick="toggleAllParts()" title="검색 결과의 등록 부품 전체 선택/해제">☑ 전체 선택</button>
-        <button class="btn primary" onclick="searchQuick('quote')">📑 견적 담기</button>
-        <button class="btn green" onclick="searchQuick('cart')">🛒 장바구니</button>
-        <button class="btn gray" onclick="searchQuick('inv')">📄 명세 담기</button>
+        <button class="btn primary hq-only" onclick="searchQuick('quote')">📑 견적 담기</button>
+        <button class="btn green" onclick="searchQuick('cart')">🛒 장바구니/주문 담기</button>
+        <button class="btn gray hq-only" onclick="searchQuick('inv')">📄 명세 담기</button>
         <span id="selCount" style="font-size:11.5px;color:var(--main);font-weight:600;">선택 0개</span>
         <span style="font-size:11px;color:var(--muted);">부품 카드를 클릭하거나 체크박스를 선택한 뒤 담으세요.</span>
       </div>
@@ -199,6 +199,7 @@ details.hintbox div{margin-top:6px;line-height:1.6}
       <div class="card" style="padding:16px;">
         <table style="width:100%;font-size:13px;"><thead><tr style="background:var(--main);color:#fff;"><th style="padding:8px;">품번</th><th>제품명</th><th style="width:70px;">수량</th><th style="width:105px;">단가(할인적용)</th><th style="width:100px;">공급가</th><th style="width:80px;">부가세</th><th style="width:100px;">소계</th><th style="width:50px;">삭제</th></tr></thead><tbody id="invBody"></tbody></table>
         <div id="invTotal" style="text-align:right;margin-top:14px;font-size:14px;line-height:2;"></div>
+        <div id="invOutPreview" style="text-align:right;font-size:12.5px;color:var(--muted);line-height:1.8;"></div>
         <div style="text-align:right;margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
           <button class="btn gray" onclick="invClear()">초기화</button>
           <button class="btn primary" onclick="invIssue()">📄 명세서 발행 (본사차감 + 거래처입고)</button>
@@ -300,7 +301,7 @@ details.hintbox div{margin-top:6px;line-height:1.6}
           <input type="text" id="custSearch" placeholder="🔍 거래처 검색 (상호·코드·전화)" oninput="renderCust()" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;">
           <span id="custCount" style="font-size:12px;color:#888;white-space:nowrap;"></span>
         </div>
-        <div class="tbl-wrap"><table><thead><tr><th>코드</th><th>상호</th><th>전화</th><th>사업자번호</th><th>기본 할인율</th><th>보유재고</th><th>비고</th><th>관리</th></tr></thead><tbody id="custBody"></tbody></table></div>
+        <div class="tbl-wrap"><table><thead><tr><th>코드</th><th>상호</th><th>전화</th><th>사업자번호</th><th>기본 할인율</th><th>보유재고</th><th>미수금</th><th>비고</th><th>관리</th></tr></thead><tbody id="custBody"></tbody></table></div>
       </div>
       <div class="card" style="padding:16px;margin-top:14px;">
         <h3 style="font-size:15px;color:var(--main);margin-bottom:10px;">📦 거래처별 보유 재고 (판매 시 자동 입고 · 거래처 [사용] 시 차감)</h3>
@@ -315,6 +316,18 @@ details.hintbox div{margin-top:6px;line-height:1.6}
           <span id="histSummary" style="font-size:12px;color:var(--main);font-weight:bold;margin-left:auto;"></span>
         </div>
         <div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>구분</th><th>품번</th><th>내용</th><th>수량</th><th>단가</th><th>금액</th><th>비고</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      </div>
+      <div class="card" style="padding:16px;margin-top:14px;">
+        <h3 style="font-size:15px;color:var(--main);margin-bottom:10px;">💳 입금내역 · 미수금 관리</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
+          <div><label style="font-size:12px;font-weight:bold;color:#666;">거래처</label><select id="payCustSel" onchange="document.getElementById('payNote').value=this.value" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;"><option value="">거래처 선택</option></select></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#666;">입금일자</label><input type="date" id="payDate" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#666;">입금 금액(원, 부가세 포함)</label><input type="number" id="payAmount" min="0" placeholder="예: 121,000" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#666;">입금 메모</label><input type="text" id="payNote" placeholder="예: 송금 / 현금 / 카드" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <div><button class="btn primary" onclick="savePayment()">💾 입금 등록</button></div>
+        </div>
+        <div id="paySummary" style="font-size:12.5px;color:var(--main);font-weight:bold;margin-bottom:8px;"></div>
+        <div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>거래처</th><th>입금금액</th><th>메모</th><th>등록일</th><th class="no-print">관리</th></tr></thead><tbody id="payBody"></tbody></table></div>
       </div>
     </div>
 
@@ -362,7 +375,7 @@ details.hintbox div{margin-top:6px;line-height:1.6}
       <h3 style="color:var(--main);margin:20px 0 8px;font-size:15px;">📊 입출고 통계</h3>
       <div class="toolbar no-print">
         <label>기간</label><input type="date" id="statFrom"><span>~</span><input type="date" id="statTo">
-        <select id="statType"><option value="">전체 구분</option><option>입고</option><option>출고</option><option>반품입고</option><option>반품출고</option><option>거래처입고</option><option>거래처사용</option><option>폐기</option></select>
+        <select id="statType"><option value="">전체 구분</option><option>입고</option><option>출고</option><option>반품입고</option><option>반품출고</option><option>거래처입고</option><option>거래처사용</option><option>거래처주문</option><option>폐기</option></select>
         <select id="statGroup"><option value="all">전체합계</option><option value="cat">품목별</option><option value="pn">제품별</option><option value="cust">거래처별</option></select>
         <button class="btn primary" onclick="renderIOStats()">🔍 조회</button>
       </div>
@@ -414,7 +427,7 @@ details.hintbox div{margin-top:6px;line-height:1.6}
 <div id="cartModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:center;justify-content:center;">
   <div style="background:#fff;border-radius:14px;padding:22px;width:92%;max-width:660px;max-height:85vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <h3 style="font-size:17px;color:var(--main);">🛒 장바구니</h3>
+      <h3 id="cartTitle" style="font-size:17px;color:var(--main);">🛒 장바구니</h3>
       <button onclick="closeCartModal()" style="font-size:20px;background:none;border:none;cursor:pointer;color:#999;">✕</button>
     </div>
     <div style="margin-bottom:12px;padding:10px;background:#FFF8E1;border-radius:8px;border:1px solid #FFE082;">
@@ -436,16 +449,16 @@ details.hintbox div{margin-top:6px;line-height:1.6}
     </div>
     <div style="text-align:right;margin-top:14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
       <button class="btn gray" onclick="closeCartModal()">닫기</button>
-      <button class="btn primary" onclick="cartMoveTo('quote')">📑 견적서로 보내기</button>
-      <button class="btn gray" onclick="cartMoveTo('inv')">📄 명세서로 보내기</button>
-      <button class="btn green" onclick="checkoutCart()">📄 판매 출고 + 명세서 발행</button>
+      <button class="btn primary hq-only" onclick="cartMoveTo('quote')">📑 견적서로 보내기</button>
+      <button class="btn gray hq-only" onclick="cartMoveTo('inv')">📄 명세서로 보내기</button>
+      <button id="btnCheckoutCart" class="btn green" onclick="checkoutCart()">📄 판매 출고 + 명세서 발행</button>
     </div>
   </div>
 </div>
 
 <script>
 /* ================= 상태 및 저장 ================= */
-const K={veh:'sjc2_vehicles',mas:'sjc2_master',cus:'sjc2_customers',io:'sjc2_io',cs:'sjc2_custstock',q:'sjc2_quotes',ih:'sjc2_invhist',carts:'sjc2_carts',cc:'sjc2_curcart',hist:'sjc2_vinhist',mode:'sjc2_mode',cust:'sjc2_curcust'};
+const K={veh:'sjc2_vehicles',mas:'sjc2_master',cus:'sjc2_customers',io:'sjc2_io',cs:'sjc2_custstock',q:'sjc2_quotes',ih:'sjc2_invhist',carts:'sjc2_carts',cc:'sjc2_curcart',hist:'sjc2_vinhist',mode:'sjc2_mode',cust:'sjc2_curcust',pay:'sjc2_payments'};
 let vehicles=JSON.parse(localStorage.getItem(K.veh)||'[]');
 let master=JSON.parse(localStorage.getItem(K.mas)||'[]');
 let customers=JSON.parse(localStorage.getItem(K.cus)||'null')||[];
@@ -453,6 +466,7 @@ let ioList=JSON.parse(localStorage.getItem(K.io)||'[]');
 let custStock=JSON.parse(localStorage.getItem(K.cs)||'{}');
 let quotes=JSON.parse(localStorage.getItem(K.q)||'[]');
 let invHist=JSON.parse(localStorage.getItem(K.ih)||'[]');
+let payments=JSON.parse(localStorage.getItem(K.pay)||'[]');
 let carts=JSON.parse(localStorage.getItem(K.carts)||'{}');
 let cart=[]; let curCartCust=localStorage.getItem(K.cc)||'';
 let vinHist=JSON.parse(localStorage.getItem(K.hist)||'[]');
@@ -466,7 +480,7 @@ function save(){
   localStorage.setItem(K.veh,JSON.stringify(vehicles));localStorage.setItem(K.mas,JSON.stringify(master));
   localStorage.setItem(K.cus,JSON.stringify(customers));localStorage.setItem(K.io,JSON.stringify(ioList));
   localStorage.setItem(K.cs,JSON.stringify(custStock));localStorage.setItem(K.q,JSON.stringify(quotes));
-  localStorage.setItem(K.ih,JSON.stringify(invHist));localStorage.setItem(K.carts,JSON.stringify(carts));
+  localStorage.setItem(K.ih,JSON.stringify(invHist));localStorage.setItem(K.pay,JSON.stringify(payments));localStorage.setItem(K.carts,JSON.stringify(carts));
   localStorage.setItem(K.hist,JSON.stringify(vinHist));localStorage.setItem(K.mode,mode);localStorage.setItem(K.cust,curCust);
 }
 function fmt(n){return Number(n||0).toLocaleString();}
@@ -479,6 +493,10 @@ function autoSell(){
 function discOf(name){if(!name)return 0;const c=customers.find(x=>x.name===name||x.code===name);return c?(Number(c.disc)||0):0;}
 function bizOf(name){if(!name)return '';const c=customers.find(x=>x.name===name||x.code===name);return c?(c.biz||''):'';}
 function priceFor(m,name){return Math.round((m.sell||0)*(1-discOf(name)/100));}
+/* 미수금: 명세서(세금포함) 합계 - 입금 누계 */
+function billedTotal(cust){return invHist.filter(d=>d.cust===cust).reduce((s,d)=>s+Number(d.total||0),0);}
+function paidTotal(cust){return payments.filter(p=>p.cust===cust).reduce((s,p)=>s+Number(p.amount||0),0);}
+function balanceOf(cust){return billedTotal(cust)-paidTotal(cust);}
 /* 재고: 본사(ioList) / 거래처(custStock) */
 function getStock(pn){let i=0,o=0;ioList.forEach(r=>{if(r.pn!==pn)return;if(['입고','반품입고'].includes(r.type))i+=Number(r.qty);if(['출고','반품출고','폐기'].includes(r.type))o+=Number(r.qty);});return i-o;}
 function getCustStock(cust,pn){return ((custStock[cust]||{})[pn])||0;}
@@ -521,10 +539,18 @@ function setMode(m){
     const ok=(m==='hq'&&b.dataset.hq)||(m==='cust'&&b.dataset.cust);
     b.style.display=ok?'block':'none';
   });
-  const first=document.querySelector('#nav button[style*="block"], #nav button[data-'+(m==='hq'?'hq':'cust')+'="1"]');
+  applyModeUI();
+  if(m==='cust'&&curCust){const vc=document.getElementById('vinCust');if(vc&&!vc.value)vc.value=curCust;const ms=document.getElementById('msCust');if(ms&&!ms.value)ms.value=curCust;}
   const target=document.querySelector('#nav button.active');
   if(!target||target.style.display==='none'){const b=document.querySelector('#nav button[data-tab="'+(m==='cust'?'mystock':'vin')+'"]');if(b)b.click();}
   render();
+}
+function applyModeUI(){
+  const cust=mode==='cust';
+  document.querySelectorAll('.hq-only').forEach(el=>el.style.display=cust?'none':'');
+  document.querySelectorAll('.cust-only').forEach(el=>el.style.display=cust?'':'none');
+  const cartBtn=document.getElementById('btnCheckoutCart');if(cartBtn)cartBtn.textContent=cust?'🛒 주문하기 (장바구니 확정)':'📄 판매 출고 + 명세서 발행';
+  const cartTitle=document.getElementById('cartTitle');if(cartTitle)cartTitle.textContent=cust?'🛒 장바구니 · 주문 담기':'🛒 장바구니';
 }
 function switchTab(name){const b=document.querySelector('#nav button[data-tab="'+name+'"]');if(b)b.click();}
 
@@ -604,7 +630,7 @@ function attachAC(inputId,sourceFn,onPick,enterFn){const el=document.getElementB
 function refreshDiscLabels(){const dn=discOf(curCust);const set=(id,info,base)=>{const el=document.getElementById(id);if(el)el.textContent='할인 '+dn+'%'+(dn>0?' (−'+base+'×'+(100-dn)/100+')':'');};set('vinDiscInfo');set('invDiscInfo');set('qtDiscInfo');set('cartDiscInfo');}
 
 /* ================= 차대번호 검색 ================= */
-function doSearch(){if(searchMode==='vin')searchVIN();else searchCode();}
+function doSearch(){if(searchMode==='vin')searchVIN();else searchCode();applyModeUI();}
 function searchVIN(){const norm=(document.getElementById('vinInput').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const info=document.getElementById('vinMatchInfo');const box=document.getElementById('vinResult');if(!norm){info.textContent='';box.innerHTML='<div class="hint">차대번호를 입력하면 차량 정보와 적용 부품을 찾습니다.</div>';return;}
  let hits=[],matchLen=0;const maxLen=Math.min(norm.length,17),minLen=norm.length<=8?3:8;
  for(let len=maxLen;len>=minLen;len--){const key=norm.slice(0,len);hits=vehicles.filter(d=>{const c=d.code||d.v;return c===key||c.startsWith(key)||key.startsWith(c)||(d.full||'').toUpperCase().startsWith(key);});if(hits.length){matchLen=len;break;}}
@@ -632,7 +658,7 @@ function renderCodeParts(entries){if(!entries.length)return '';
  entries.forEach(e=>{const meta=catMeta(e.cat);const m=e.pn?findMasterByPN(e.pn):null;
   const stock=mode==='cust'?(e.pn?getCustStock(curCust,e.pn):0):(e.pn?getStock(e.pn):0);
   const price=m?priceFor(m,curCust):0;let buttons='';
-  if(m){const q=1;if(mode==='hq')buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="addToCart('${m.pn}')">🛒 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled style="opacity:.4"':''} onclick="usePartSearch('${m.pn}')">➤ 사용(출고)</button> <button class="btn warn" style="padding:4px 10px;font-size:11.5px;" onclick="quoteAddPart('${m.pn}',${q})">📑 견적+</button>`;else buttons=`<button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled style="opacity:.4"':''} onclick="usePartSearch('${m.pn}')">사용 −1</button> <button class="btn warn" style="padding:4px 10px;font-size:11.5px;" onclick="quoteAddPart('${m.pn}',${q})">📑 견적+</button>`;}
+  if(m){const q=1;if(mode==='hq')buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="addToCart('${m.pn}')">🛒 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled style="opacity:.4"':''} onclick="usePartSearch('${m.pn}')">➤ 사용(출고)</button> <button class="btn warn hq-only" style="padding:4px 10px;font-size:11.5px;" onclick="quoteAddPart('${m.pn}',${q})">📑 견적+</button>`;else buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="addToCart('${m.pn}')">🛒 주문 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled style="opacity:.4"':''} onclick="usePartSearch('${m.pn}')">사용 −1</button>`;}
   const chips=[...e.qtys].map(q=>`<span class="pchip">필요수량 ${escapeHtml(q)}</span>`).join('')+[...e.sizes].map(d=>`<span class="pchip">SIZE ${escapeHtml(d)}</span>`).join('');
   html+=`<div class="part-card ${e.infoOnly?'':(stock>0?'ok':'out')}" style="margin-bottom:8px;">
    <div style="display:flex;gap:10px;align-items:flex-start;">
@@ -657,9 +683,9 @@ function renderCodeVehicles(matched){if(!matched.length)return '<div class="veh-
 function vehicleCardHTML(v,idx){const parts=sortedPartKeys(v.parts||{}).filter(k=>partUsable(v.parts[k])).filter(k=>vinActiveCats.size===0||vinActiveCats.has(k));
  const body=parts.map(k=>partCardHTML(v,k,v.parts[k])).join('');
  const act=`<div class="veh-actions">
-   <button class="btn" onclick="vehicleQuick(${idx},'quote')">📑 견적 담기</button>
-   <button class="btn" onclick="vehicleQuick(${idx},'cart')">🛒 장바구니</button>
-   <button class="btn" onclick="vehicleQuick(${idx},'inv')">📄 명세 담기</button>
+   <button class="btn hq-only" onclick="vehicleQuick(${idx},'quote')">📑 견적 담기</button>
+   <button class="btn" onclick="vehicleQuick(${idx},'cart')">🛒 장바구니/주문 담기</button>
+   <button class="btn hq-only" onclick="vehicleQuick(${idx},'inv')">📄 명세 담기</button>
   </div>`;
  return `<div class="veh-card">
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
@@ -676,7 +702,7 @@ function partCardHTML(v,catKey,f){const meta=catMeta(catKey);const m=findMasterB
  const stock=registered?(mode==='cust'?getCustStock(curCust,m.pn):getStock(m.pn)):0;
  const price=registered?priceFor(m,curCust):0;const oe=splitList(f.o),oth=splitList(f.t);const q=parseQty(f.q);
  const checked=registered&&selectedMap.has(m.pn);
- let buttons='';if(m){const extra=`<button class="btn warn" style="padding:4px 10px;font-size:11.5px;" title="견적서에 담기" onclick="event.stopPropagation();quoteAddPart('${m.pn}',${q})">📑 견적+</button> <button class="btn gray" style="padding:4px 10px;font-size:11.5px;" title="명세서에 담기" onclick="event.stopPropagation();invAddPart('${m.pn}',${q})">📄 명세+</button>`;if(mode==='hq')buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="event.stopPropagation();addToCart('${m.pn}')">🛒 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled':''} onclick="event.stopPropagation();usePartSearch('${m.pn}')">➤ 사용(출고)</button> ${extra}`;else buttons=`<button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled':''} onclick="event.stopPropagation();usePartSearch('${m.pn}')">사용 −1</button> ${extra}`;}
+ let buttons='';if(m){if(mode==='hq')buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="event.stopPropagation();addToCart('${m.pn}')">🛒 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled':''} onclick="event.stopPropagation();usePartSearch('${m.pn}')">➤ 사용(출고)</button> <button class="btn warn hq-only" style="padding:4px 10px;font-size:11.5px;" title="견적서에 담기" onclick="event.stopPropagation();quoteAddPart('${m.pn}',${q})">📑 견적+</button> <button class="btn gray hq-only" style="padding:4px 10px;font-size:11.5px;" title="명세서에 담기" onclick="event.stopPropagation();invAddPart('${m.pn}',${q})">📄 명세+</button>`;else buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="event.stopPropagation();addToCart('${m.pn}')">🛒 주문 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled':''} onclick="event.stopPropagation();usePartSearch('${m.pn}')">사용 −1</button>`;}
  const img=f.img?`<img class="thumb" src="${escapeHtml(f.img)}" alt="부품이미지">`:`<div class="thumb-empty">${meta.icon}</div>`;
  const head=registered
   ?`<b style="color:var(--main);">[${meta.label}]</b> <b>${escapeHtml(m.pn||f.p)}</b>${f.q?` <span class="pchip">수량 ${escapeHtml(f.q)}</span>`:''}${f.d?` <span class="pchip">SIZE ${escapeHtml(f.d)}</span>`:''}`
@@ -733,7 +759,7 @@ function renderVinHist(){const el=document.getElementById('vinHist');if(!el)retu
 
 /* ================= 장바구니 ================= */
 function updateCartBadge(){let n=0;Object.values(carts).forEach(c=>c.forEach(x=>n+=Number(x.qty)));const b=document.getElementById('cartBadge');b.textContent=n;b.style.display=n?'inline-flex':'none';}
-function addToCart(pn){const m=findMasterByPN(pn);if(!m)return;if(!curCartCust){alert('장바구니 상단에서 거래처를 먼저 선택하세요.');openCartModal();return;}const ex=cart.find(x=>x.pn===pn);if(ex)ex.qty++;else cart.push({pn,qty:1});carts[curCartCust]=cart;save();updateCartBadge();renderCartModal();}
+function addToCart(pn){const m=findMasterByPN(pn);if(!m)return;if(!curCartCust&&curCust)curCartCust=curCust;if(!curCartCust){alert('장바구니 상단에서 거래처를 먼저 선택하세요.');openCartModal();return;}const ex=cart.find(x=>x.pn===pn);if(ex)ex.qty++;else cart.push({pn,qty:1});carts[curCartCust]=cart;localStorage.setItem(K.cc,curCartCust);save();updateCartBadge();renderCartModal();}
 function openCartModal(){const sel=document.getElementById('cartCustSel2');sel.innerHTML='<option value="">— 거래처 선택 —</option>'+customers.map(c=>`<option value="${escapeHtml(c.name)}" ${c.name===curCartCust?'selected':''}>${escapeHtml(c.name)} (${c.disc||0}%)</option>`).join('');if(curCartCust){sel.value=curCartCust;loadCart(curCartCust);}document.getElementById('cartModal').style.display='flex';renderCartModal();}
 function closeCartModal(){document.getElementById('cartModal').style.display='none';save();}
 function loadCart(cust){curCartCust=cust;localStorage.setItem(K.cc,cust);cart=(carts[cust]||[]).slice();document.getElementById('cartCustName').value=cust;renderCartModal();}
@@ -756,7 +782,9 @@ function invClear(){invItems=[];document.getElementById('invRemark').value='';re
 function renderInvTable(){if(!document.getElementById('invBody'))return;const cust=document.getElementById('invCust').value.trim();const disc=effDisc('invDiscOverride',cust);document.getElementById('invDiscInfo').textContent='할인 '+disc+'%';
  document.getElementById('invBody').innerHTML=invItems.map((x,i)=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;const sup=x.qty*up,vat=Math.round(sup*0.1);return `<tr><td><b>${x.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(x.name||'')}</td><td><button class="btn gray" style="padding:2px 7px;" onclick="invQty(${i},-1)">−</button> ${x.qty} <button class="btn gray" style="padding:2px 7px;" onclick="invQty(${i},1)">＋</button></td><td>${fmt(up)}</td><td>${fmt(sup)}</td><td>${fmt(vat)}</td><td><b>${fmt(sup+vat)}</b></td><td><button class="btn danger" style="padding:2px 7px;font-size:11px;" onclick="invDel(${i})">✕</button></td></tr>`;}).join('');
  const sup=invItems.reduce((s,x)=>{const m=findMasterByPN(x.pn);return s+(m?Math.round((m.sell||0)*(1-disc/100))*x.qty:0);},0);const vat=Math.round(sup*0.1);
- document.getElementById('invTotal').innerHTML=`공급가액 <b>${fmt(sup)}원</b> · 부가세 <b>${fmt(vat)}원</b> · 합계 <b style="color:var(--acc);font-size:18px;">${fmt(sup+vat)}원</b>`;}
+ document.getElementById('invTotal').innerHTML=`공급가액 <b>${fmt(sup)}원</b> · 부가세 <b>${fmt(vat)}원</b> · 합계 <b style="color:var(--acc);font-size:18px;">${fmt(sup+vat)}원</b>`;
+ const prevBal=cust?billedTotal(cust)-paidTotal(cust):0;const after=cust?prevBal+(sup+vat):0;
+ document.getElementById('invOutPreview').innerHTML=cust?`${escapeHtml(cust)} 기 미수금 <b>${fmt(prevBal)}원</b> → 이번 명세 발행 후 예상 미수금 <b style="color:${after>0?'#C00000':'#2E7D32'};">${fmt(after)}원</b>`:'';}
 function invIssue(){const cust=document.getElementById('invCust').value.trim();if(!cust){alert('거래처명을 입력하세요. (자동완성 선택 또는 직접 입력)');return;}if(!invItems.length){alert('추가된 품목이 없습니다.');return;}const disc=effDisc('invDiscOverride',cust);const remark=document.getElementById('invRemark').value;
  const items=invItems.map(x=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;return{pn:x.pn,name:x.name,qty:x.qty,price:up};});
  items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust,remark});addCustStock(cust,x.pn,x.qty);});
@@ -776,8 +804,10 @@ function quoteIssue(convert){const cust=document.getElementById('qtCust').value.
  quoteItems=[];renderQuoteTable();render();openDoc(doc);alert('견적서가 저장되었습니다. (재고 차감 없음)\n이력 탭에서 [명세전환]도 가능합니다.');}
 function checkoutCart(){const disc=Number(document.getElementById('cartDiscOverride').value)||discOf(curCartCust);if(!curCartCust){alert('거래처를 선택하세요.');return;}if(!cart.length){alert('장바구니가 비었습니다.');return;}const cust=curCartCust;const remark=document.getElementById('cartRemark').value;
  const items=cart.map(x=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;return{pn:x.pn,name:m?(m.model||m.cat):'',qty:x.qty,price:up};});
- items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust,remark:remark||'장바구니 출고'});addCustStock(cust,x.pn,x.qty);});
- const doc=makeDoc('명세서',cust,items,disc,remark);invHist.push(doc);delete carts[cust];cart=[];save();closeCartModal();render();openDoc(doc);}
+ if(mode==='hq'){items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust,remark:remark||'장바구니 출고'});addCustStock(cust,x.pn,x.qty);});}
+ else{items.forEach(x=>ioList.push({date:todayStr(),type:'거래처주문',pn:x.pn,qty:x.qty,price:x.price,cust,remark:remark||'장바구니 주문'}));}
+ const doc=makeDoc('명세서',cust,items,disc,remark);invHist.push(doc);delete carts[cust];cart=[];save();closeCartModal();render();openDoc(doc);
+ alert(mode==='hq'?'판매 출고 + 명세서 발행 완료':'주문 명세서 발행 완료 · 미수금이 자동 계산됩니다');}
 
 /* ================= 문서이력 ================= */
 function renderDocs(){if(!document.getElementById('docsBody'))return;const f=document.getElementById('docFilter').value,q=document.getElementById('docSearch').value.trim().toLowerCase();
@@ -789,12 +819,19 @@ function openDocById(kind,no){const d=findDoc(kind,no);if(d)openDoc(d);}
 function delDoc(kind,no){if(!confirm('문서 '+no+' 을 삭제할까요?'))return;const arr=kind==='견적서'?quotes:invHist;const i=arr.findIndex(d=>d.no===no);if(i>=0)arr.splice(i,1);save();render();}
 function quoteToInvoice(no){const q=findDoc('견적서',no);if(!q)return;const doc=makeDoc('명세서',q.cust,q.items,q.disc,q.remark+' (견적 '+no+' 전환)');q.items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust:q.cust,remark:'견적전환'});addCustStock(q.cust,x.pn,x.qty);});invHist.push(doc);save();render();openDoc(doc);}
 function openDoc(d){const w=window.open('','_blank');if(!w)return;const rows=d.items.map((x,i)=>`<tr><td>${i+1}</td><td>${x.pn}</td><td>${escapeHtml(x.name||'')}</td><td>${x.qty}</td><td>${fmt(x.price)}</td><td>${fmt(x.qty*x.price)}</td><td>${fmt(Math.round(x.qty*x.price*0.1))}</td><td><b>${fmt(x.qty*x.price*1.1)}</b></td></tr>`).join('');
- w.document.write(`<html><head><meta charset="utf-8"><title>${d.kind} ${d.no}</title><style>body{font-family:'Malgun Gothic',sans-serif;padding:30px;color:#222}h1{font-size:22px;text-align:center;margin-bottom:4px}h2{font-size:13px;text-align:center;color:#666;font-weight:normal;margin-bottom:20px}.meta{display:flex;justify-content:space-between;margin:14px 0;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:7px}th{background:#F0F4F8;text-align:center}td.num{text-align:right}tfoot td{font-weight:bold}.sum{margin-top:16px;text-align:right;font-size:15px}.foot{margin-top:26px;font-size:11px;color:#777}button{padding:8px 18px;margin:10px 0}@media print{button{display:none}}</style></head><body><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><h1>서정오토케어 ${d.kind}</h1><h2>Seojeong Auto Care · 차량부품 재고·검색 프로그램</h2><div class="meta"><div>문서번호: <b>${d.no}</b><br>일자: ${d.date}<br>구분: ${d.kind}${d.disc?` · 거래처 할인 ${d.disc}%`:''}</div><div>거래처: <b>${escapeHtml(d.cust||'-')}</b><br>사업자: ${escapeHtml(d.biz||'-')}<br>비고: ${escapeHtml(d.remark||'-')}</div></div><table><thead><tr><th>No</th><th>자사품번</th><th>적용/규격</th><th>수량</th><th>단가</th><th>공급가</th><th>부가세</th><th>합계</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" style="text-align:right;">합계</td><td class="num">${fmt(d.sup)}</td><td class="num">${fmt(d.vat)}</td><td class="num"><b>${fmt(d.total)}</b></td></tr></tfoot></table><div class="sum">총합계: <b style="color:#C00000;font-size:18px;">${fmt(d.total)}원</b></div><div class="foot">본 문서는 서정오토케어 통합 프로그램(V18)에서 자동 발행되었습니다. 공급가 기준 부가세 10% 별도/포함 표기입니다.</div></body></html>`);w.document.close();}
+ const paid=paidTotal(d.cust||'');const billed=billedTotal(d.cust||'');const after=billed-paid;const prevBal=billed-Number(d.total||0)-paid;
+ const payBlock=d.kind==='명세서'?`<div style="margin-top:14px;padding:12px 14px;border:1px solid #D9E2EC;border-radius:8px;background:#F8FAFC;font-size:13px;line-height:2;">
+  <div>이전 미수금(이번 명세서 전): <b>${fmt(prevBal)}원</b></div>
+  <div>이번 명세서 합계: <b>${fmt(d.total)}원</b></div>
+  <div>누적 입금: <b style="color:#2E7D32;">${fmt(paid)}원</b></div>
+  <div style="font-size:16px;">현재 미수금: <b style="color:${after>0?'#C00000':'#2E7D32'};">${after>0?fmt(after)+'원':(after<0?'입금초과 '+fmt(-after)+'원':'0원')}</b></div>
+ </div>`:'';
+ w.document.write(`<html><head><meta charset="utf-8"><title>${d.kind} ${d.no}</title><style>body{font-family:'Malgun Gothic',sans-serif;padding:30px;color:#222}h1{font-size:22px;text-align:center;margin-bottom:4px}h2{font-size:13px;text-align:center;color:#666;font-weight:normal;margin-bottom:20px}.meta{display:flex;justify-content:space-between;margin:14px 0;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:7px}th{background:#F0F4F8;text-align:center}td.num{text-align:right}tfoot td{font-weight:bold}.sum{margin-top:16px;text-align:right;font-size:15px}.foot{margin-top:26px;font-size:11px;color:#777}button{padding:8px 18px;margin:10px 0}@media print{button{display:none}}</style></head><body><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><h1>서정오토케어 ${d.kind}</h1><h2>Seojeong Auto Care · 차량부품 재고·검색 프로그램</h2><div class="meta"><div>문서번호: <b>${d.no}</b><br>일자: ${d.date}<br>구분: ${d.kind}${d.disc?` · 거래처 할인 ${d.disc}%`:''}</div><div>거래처: <b>${escapeHtml(d.cust||'-')}</b><br>사업자: ${escapeHtml(d.biz||'-')}<br>비고: ${escapeHtml(d.remark||'-')}</div></div><table><thead><tr><th>No</th><th>자사품번</th><th>적용/규격</th><th>수량</th><th>단가</th><th>공급가</th><th>부가세</th><th>합계</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" style="text-align:right;">합계</td><td class="num">${fmt(d.sup)}</td><td class="num">${fmt(d.vat)}</td><td class="num"><b>${fmt(d.total)}</b></td></tr></tfoot></table><div class="sum">총합계: <b style="color:#C00000;font-size:18px;">${fmt(d.total)}원</b></div>${payBlock}<div class="foot">본 문서는 서정오토케어 통합 프로그램(V18)에서 자동 발행되었습니다. 공급가 기준 부가세 10% 별도/포함 표기입니다.</div></body></html>`);w.document.close();}
 
 /* ================= 거래처 관리 / 거래처 재고 ================= */
 function renderCust(){if(!document.getElementById('custBody'))return;const q=(document.getElementById('custSearch').value||'').toLowerCase();const list=customers.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.code||'').toLowerCase().includes(q)||(c.tel||'').includes(q));
  document.getElementById('custCount').textContent=list.length+' / '+customers.length+'거래처';
- document.getElementById('custBody').innerHTML=list.length?list.map(c=>{const qty=Object.values(custStock[c.name]||{}).reduce((s,v)=>s+Number(v)||0,0);return `<tr><td>${c.code||''}</td><td><b>${escapeHtml(c.name)}</b></td><td>${escapeHtml(c.tel||'')}</td><td>${escapeHtml(c.biz||'')}</td><td><span class="badge 양호">${c.disc||0}%</span></td><td><b>${qty}</b></td><td style="font-size:11px;">${escapeHtml(c.note||'')}</td><td class="no-print"><button class="btn gray" style="padding:3px 8px;font-size:11px;" onclick="editCust('${(c.code||c.name).replace(/'/g,"\\'")}')">수정</button> <button class="btn danger" style="padding:3px 8px;font-size:11px;" onclick="delCust('${(c.code||c.name).replace(/'/g,"\\'")}')">삭제</button></td></tr>`;}).join(''):'<tr><td colspan="8" class="empty">등록된 거래처가 없습니다. 상단 폼에서 추가하거나 엑셀로 업로드하세요.</td></tr>';
+ document.getElementById('custBody').innerHTML=list.length?list.map(c=>{const qty=Object.values(custStock[c.name]||{}).reduce((s,v)=>s+Number(v)||0,0);const bal=balanceOf(c.name);const balTxt=bal>0?`<b style="color:#C00000;">${fmt(bal)}원</b>`:(bal<0?`<span style="color:#2E7D32;">입금초과 ${fmt(-bal)}원</span>`:'<span style="color:#2E7D32;">0</span>');return `<tr><td>${c.code||''}</td><td><b>${escapeHtml(c.name)}</b></td><td>${escapeHtml(c.tel||'')}</td><td>${escapeHtml(c.biz||'')}</td><td><span class="badge 양호">${c.disc||0}%</span></td><td><b>${qty}</b></td><td>${balTxt}</td><td style="font-size:11px;">${escapeHtml(c.note||'')}</td><td class="no-print"><button class="btn gray" style="padding:3px 8px;font-size:11px;" onclick="editCust('${(c.code||c.name).replace(/'/g,"\\'")}')">수정</button> <button class="btn danger" style="padding:3px 8px;font-size:11px;" onclick="delCust('${(c.code||c.name).replace(/'/g,"\\'")}')">삭제</button></td></tr>`;}).join(''):'<tr><td colspan="9" class="empty">등록된 거래처가 없습니다. 상단 폼에서 추가하거나 엑셀로 업로드하세요.</td></tr>';
  const sel=document.getElementById('histCustSel');if(sel){const cur=sel.value;sel.innerHTML='<option value="">전체 거래처</option>'+customers.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur;}}
 function saveCust(){const code=document.getElementById('custCode').value.trim(),name=document.getElementById('custName').value.trim();if(!name){alert('상호(거래처명)은 필수입니다.');return;}const editKey=document.getElementById('custEditCode').value;const data={code:code||('C'+String(customers.length+1).padStart(3,'0')),name,tel:document.getElementById('custTel').value.trim(),biz:document.getElementById('custBiz').value.trim(),disc:Number(document.getElementById('custDisc').value)||0,note:document.getElementById('custNote').value.trim()};
  const existed=editKey!=='';const i=customers.findIndex(c=>(c.code===editKey||c.name===editKey));if(i>=0)customers[i]=Object.assign({},customers[i],data);else{if(customers.find(c=>c.name===name)){alert('이미 등록된 거래처명입니다.');return;}customers.push(data);}save();custFormReset();render();alert(existed?'✅ 거래처 정보가 수정되었습니다.':'✅ 거래처가 추가되었습니다.');}
@@ -805,8 +842,28 @@ function renderCustStock(){if(!document.getElementById('custStockBody'))return;c
  document.getElementById('custStockBody').innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.cust)}</td><td><b>${r.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(r.m?(r.m.model||r.m.cat):'')}</td><td><b>${r.qty}</b></td><td>${r.m?fmt(r.m.sell):'-'}</td><td>${r.m?fmt(priceFor(r.m,r.cust)):'-'}</td><td style="font-size:11px;color:#777;">${r.last}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">거래처 보유 재고가 없습니다. 판매 출고 시 자동 입고됩니다.</td></tr>';}
 function renderCustHist(){if(!document.getElementById('histBody'))return;const cust=document.getElementById('histCustSel').value,from=document.getElementById('histFrom').value||'1900-01-01',to=document.getElementById('histTo').value||'2099-12-31';
  const list=ioList.filter(r=>(!cust||r.cust===cust)&&r.date>=from&&r.date<=to);let qty=0,amt=0;const body=list.slice().reverse().map(r=>{qty+=Number(r.qty);amt+=Number(r.qty)*Number(r.price);const m=findMasterByPN(r.pn);return `<tr><td>${r.date}</td><td><span class="badge ${r.type==='입고'||r.type==='반품입고'?'양호':'품절'}">${r.type}</span></td><td><b>${r.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(r.m?(r.m.model||r.m.cat):(r.remark||''))}</td><td>${r.qty}</td><td>${fmt(r.price)}</td><td>${fmt(r.qty*r.price)}</td><td style="font-size:11px;">${escapeHtml(r.remark||'')}</td></tr>`;}).join('');
- document.getElementById('histBody').innerHTML=body||'<tr><td colspan="8" class="empty">해당 기간 이력이 없습니다.</td></tr>';document.getElementById('histSummary').textContent=`수량 ${fmt(qty)} · 금액 ${fmt(amt)}원 (${list.length}건)`;}
-function renderMystock(){if(!document.getElementById('msBody'))return;const name=document.getElementById('msCust').value.trim();const d=custStock[name]||{};const entries=Object.entries(d);let qty=0;entries.forEach(([,q])=>qty+=Number(q)||0);document.getElementById('msSummary').textContent=name?`${name} · 품목 ${entries.length} · 총 ${qty}개`:'거래처명을 입력하세요.';
+ const bSum=invHist.filter(r=>!cust||r.cust===cust).reduce((s,r)=>s+Number(r.total||0),0);const pSum=payments.filter(r=>!cust||r.cust===cust).reduce((s,r)=>s+Number(r.amount||0),0);
+ document.getElementById('histBody').innerHTML=body||'<tr><td colspan="8" class="empty">해당 기간 이력이 없습니다.</td></tr>';document.getElementById('histSummary').innerHTML=`입출고 수량 ${fmt(qty)} · 금액 ${fmt(amt)}원 · 명세청구 ${fmt(bSum)}원 · 입금 ${fmt(pSum)}원 · 미수금 <b style="color:${bSum-pSum>0?'#C00000':'#2E7D32'};">${fmt(bSum-pSum)}원</b>`;}
+function savePayment(){
+  const cust=document.getElementById('payCustSel').value;const amount=Number(document.getElementById('payAmount').value)||0;
+  if(!cust){alert('입금할 거래처를 선택하세요.');return;}if(amount<=0){alert('입금 금액을 0원보다 크게 입력하세요.');return;}
+  const date=document.getElementById('payDate').value||todayStr();
+  payments.push({date,cust,amount,note:document.getElementById('payNote').value.trim(),created:todayStr()});
+  save();render();document.getElementById('payAmount').value='';document.getElementById('payNote').value='';
+  alert(cust+' 입금 '+fmt(amount)+'원 등록 완료\n현재 미수금 '+fmt(balanceOf(cust))+'원');
+}
+function delPayment(i){if(!confirm('입금 기록을 삭제할까요?'))return;payments.splice(i,1);save();render();}
+function renderPayments(){
+  if(!document.getElementById('payBody'))return;
+  const sel=document.getElementById('payCustSel');const old=sel.value;
+  sel.innerHTML='<option value="">거래처 선택</option>'+customers.map(c=>`<option value="${escapeHtml(c.name)}" ${c.name===old||(!old&&c.name===curCust)?'selected':''}>${escapeHtml(c.name)} (미수 ${fmt(balanceOf(c.name))}원)</option>`).join('');
+  const filter=sel.value;const rows=payments.map((p,i)=>({p,i})).filter(x=>!filter||x.p.cust===filter).reverse();
+  const pd=document.getElementById('payDate');if(pd&&!pd.value)pd.value=todayStr();
+  document.getElementById('payBody').innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.p.date)}</td><td><b>${escapeHtml(x.p.cust)}</b></td><td><b style="color:#2E7D32;">+${fmt(x.p.amount)}원</b></td><td style="font-size:11.5px;">${escapeHtml(x.p.note||'')}</td><td>${escapeHtml(x.p.created||'')}</td><td class="no-print"><button class="btn danger" style="padding:3px 7px;font-size:11px;" onclick="delPayment(${x.i})">삭제</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">입금 내역이 없습니다. 위에서 거래처를 선택하고 금액을 입력하세요.</td></tr>';
+  const targets=filter?[filter]:customers.map(c=>c.name);const bSum=targets.reduce((s,n)=>s+billedTotal(n),0);const pSum=targets.reduce((s,n)=>s+paidTotal(n),0);
+  document.getElementById('paySummary').innerHTML=(filter?escapeHtml(filter)+' · ':'전체 거래처 · ')+`청구 ${fmt(bSum)}원 · 입금 ${fmt(pSum)}원 · <b style="color:${bSum-pSum>0?'#C00000':'#2E7D32'};">미수금 ${fmt(bSum-pSum)}원</b>`;
+}
+function renderMystock(){if(!document.getElementById('msBody'))return;const name=document.getElementById('msCust').value.trim();const d=custStock[name]||{};const entries=Object.entries(d);let qty=0;entries.forEach(([,q])=>qty+=Number(q)||0);document.getElementById('msSummary').textContent=name?`${name} · 품목 ${entries.length} · 총 ${qty}개 · 미수금 ${fmt(balanceOf(name))}원`:'거래처명을 입력하세요.';
  document.getElementById('msBody').innerHTML=entries.length?entries.map(([pn,q])=>{const m=findMasterByPN(pn);return `<tr><td><b>${pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(m?(m.cat+' · '+m.model):'')}</td><td><b style="color:var(--main);">${q}</b></td><td>${m?fmt(m.sell):'-'}</td><td><b style="color:var(--acc);">${m?fmt(priceFor(m,name)):'-'}</b></td><td class="no-print"><button class="btn green" style="padding:3px 9px;font-size:11px;" ${q<=0?'disabled':''} onclick="curCust='${name.replace(/'/g,"\\'")}';usePartSearch('${pn}')">사용 −1</button></td></tr>`;}).join(''):'<tr><td colspan="6" class="empty">보유 재고가 없습니다.</td></tr>';}
 
 /* ================= 차종부품DB 엑셀 파싱 ================= */
@@ -865,8 +922,8 @@ function exportCSV(kind){let head=[],lines=[];
  else if(kind==='stock'){head=['품번','모델','분류','본사재고','안전재고','상태','발주수량','매입가','재고금액'];lines=master.map(m=>[m.pn,m.model,m.cat,getStock(m.pn),m.safe,getStatus(m),getOrderQty(m),m.buy,getStock(m.pn)*m.buy].join(','));}
  else if(kind==='order'){head=['품번','모델','현재고','발주수량','매입단가','예상금액','공급처'];lines=master.filter(m=>getOrderQty(m)>0).map(m=>[m.pn,m.model,getStock(m.pn),getOrderQty(m),m.buy,getOrderQty(m)*m.buy,m.sup].join(','));}
  download('서정오토케어_'+kind+'.csv',[head.join(','),...lines].join('\n'));}
-function exportAllJSON(){const data={app:'sjc2',ver:1,vehicles,master,customers,ioList,custStock,quotes,invHist};const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='서정오토케어_전체백업_'+todayStr()+'.json';a.click();}
-function importJSON(e){const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.vehicles)vehicles=d.vehicles;if(d.master)master=d.master;if(d.customers)customers=d.customers;if(d.ioList)ioList=d.ioList;if(d.custStock)custStock=d.custStock;if(d.quotes)quotes=d.quotes;if(d.invHist)invHist=d.invHist;save();render();alert('백업 복원 완료');}catch(err){alert('JSON 형식 오류: '+err.message);}e.target.value='';};rd.readAsText(file);}
+function exportAllJSON(){const data={app:'sjc2',ver:1,vehicles,master,customers,ioList,custStock,quotes,invHist,payments};const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='서정오토케어_전체백업_'+todayStr()+'.json';a.click();}
+function importJSON(e){const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.vehicles)vehicles=d.vehicles;if(d.master)master=d.master;if(d.customers)customers=d.customers;if(d.ioList)ioList=d.ioList;if(d.custStock)custStock=d.custStock;if(d.quotes)quotes=d.quotes;if(d.invHist)invHist=d.invHist;if(d.payments)payments=d.payments;save();render();alert('백업 복원 완료');}catch(err){alert('JSON 형식 오류: '+err.message);}e.target.value='';};rd.readAsText(file);}
 function exportWorkbookXLSX(){const wb=XLSX.utils.book_new();
  const vAoa=[['브랜드','차대번호접두','전체VIN','모델','타입','연식','배기량','엔진코드','마력','오일량','분류','자사품번','필요수량','SIZE','OE P/No','Other P/No']];
  vehicles.forEach(v=>Object.entries(v.parts||{}).forEach(([k,f])=>vAoa.push([v.b,v.v,v.full,v.m,v.t,v.y,v.disp,v.ec,v.hp,v.oil,k,f.p,f.q,f.d,f.o,f.t])));
@@ -877,12 +934,14 @@ function exportWorkbookXLSX(){const wb=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['날짜','구분','품번','수량','단가','거래처','비고'],...ioList.map(r=>[r.date,r.type,r.pn,r.qty,r.price,r.cust,r.remark])]),'본사입출고');
  const cAoa=[['거래처','품번','보유수량'],...Object.entries(custStock).flatMap(([c,d])=>Object.entries(d).map(([pn,q])=>[c,pn,q]))];
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cAoa),'거래처재고');
+ const pAoa=[['입금일','거래처','입금금액','메모'],...payments.map(p=>[p.date,p.cust,p.amount,p.note])];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pAoa),'입금미수금');
  XLSX.writeFile(wb,'서정오토케어_엑셀백업_'+todayStr()+'.xlsx');}
 function renderAdmin(){if(!document.getElementById('bkVeh'))return;document.getElementById('bkVeh').textContent=vehicles.length;document.getElementById('bkMaster').textContent=master.length;document.getElementById('bkCust').textContent=customers.length;document.getElementById('bkIO').textContent=ioList.length;renderIOStats();}
 function resetAll(){if(!confirm('정말 모든 데이터를 초기화할까요? (백업을 먼저 다운로드하세요)'))return;if(!confirm('한번 더 확인: 삭제 후 복구할 수 없습니다. 초기화할까요?'))return;Object.values(K).forEach(k=>localStorage.removeItem(k));location.reload();}
 
 /* ================= 전체 렌더 / 초기화 ================= */
-function render(){renderDash();renderStock();renderOrder();renderIO();renderMaster();renderAdmin();renderInvTable();renderQuoteTable();renderDocs();renderCust();renderCustStock();renderCustHist();renderMystock();renderVinCatBar();renderVinHist();updateCartBadge();refreshDiscLabels();}
+function render(){applyModeUI();renderDash();renderStock();renderOrder();renderIO();renderMaster();renderAdmin();renderInvTable();renderQuoteTable();renderDocs();renderCust();renderCustStock();renderPayments();renderCustHist();renderMystock();renderVinCatBar();renderVinHist();updateCartBadge();refreshDiscLabels();}
 document.addEventListener('DOMContentLoaded',()=>{
  document.getElementById('today').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
  attachAC('vinCust',custSource,it=>{curCust=it.name;localStorage.setItem(K.cust,curCust);['qtCust','invCust','cartCustName'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=it.name;});refreshDiscLabels();doSearch();});
