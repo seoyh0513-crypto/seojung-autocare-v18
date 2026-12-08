@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>서정오토케어 통합 재고·차대번호 검색 프로그램 V18</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif}
+:root{--main:#1F4E79;--sub:#2E75B6;--acc:#C0392B;--bg:#F5F7FA;--card:#fff;--bd:#E3EAF1;--bd2:#D2DEE8;--txt:#2B3A48;--muted:#768897;--ok:#2E7D32;--warn:#E65100;--danger:#C62828}
+body{background:var(--bg);color:var(--txt);font-size:13.5px}
+.wrap{display:flex;min-height:100vh}
+.side{width:196px;background:var(--main);color:#fff;flex-shrink:0;display:flex;flex-direction:column}
+.side .logo{padding:16px 16px 12px;border-bottom:1px solid rgba(255,255,255,.18)}
+.side .logo h1{font-size:14.5px;line-height:1.3}
+.side .logo p{font-size:10.5px;opacity:.65;margin-top:3px}
+.mode-switch{margin:10px 10px;background:rgba(255,255,255,.1);border-radius:9px;padding:4px;display:flex;gap:4px}
+.mode-switch button{flex:1;padding:6px 4px;border:none;border-radius:6px;background:transparent;color:#D8E5F0;font-size:12px;font-weight:600;cursor:pointer}
+.mode-switch button.on{background:#FFD966;color:#5D4037}
+.nav{flex:1;padding-bottom:10px}
+.nav button{display:block;width:100%;text-align:left;padding:8px 16px 8px 14px;background:none;border:none;border-left:3px solid transparent;color:#E6EEF5;font-size:13px;cursor:pointer}
+.nav button:hover{background:rgba(255,255,255,.08)}
+.nav button.active{background:rgba(255,255,255,.12);border-left-color:#FFD966;font-weight:600}
+.nav button .ico{display:inline-block;width:19px}
+.main{flex:1;padding:18px 24px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.topbar h2{font-size:17px;color:var(--main);font-weight:700}
+.topbar .date{color:var(--muted);font-size:12px}
+.tab{display:none}
+.tab.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--card);border-radius:10px;padding:13px 14px;border-left:3px solid var(--sub);box-shadow:0 1px 3px rgba(16,42,67,.06)}
+.card .lbl{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.card .val{font-size:19px;font-weight:700;color:var(--main)}
+.card.danger{border-left-color:var(--danger)}.card.danger .val{color:var(--danger)}
+.card.warn{border-left-color:var(--warn)}.card.warn .val{color:var(--warn)}
+.card.ok{border-left-color:var(--ok)}.card.ok .val{color:var(--ok)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.toolbar input[type=text],.toolbar input[type=date],.toolbar input[type=number],.toolbar select{padding:6px 10px;border:1px solid var(--bd2);border-radius:7px;font-size:12.5px;background:#fff}
+.btn{padding:6px 12px;border:1px solid var(--bd2);border-radius:7px;cursor:pointer;font-size:12.5px;font-weight:600;background:#fff;color:var(--main);transition:background .15s}
+.btn:hover{background:#F0F5FA}
+.btn.primary{background:var(--sub);color:#fff;border-color:var(--sub)}
+.btn.primary:hover{background:var(--main)}
+.btn.danger{background:#FBE9E7;color:#B02A24;border-color:#EFB3AC}
+.btn.gray{background:#F1F4F7;color:#4A5B68;border-color:var(--bd2)}
+.btn.green{background:#E8F3EA;color:#1E6B28;border-color:#B7D8BD}
+.btn.warn{background:#FDF0E6;color:#B2530A;border-color:#F3C9A8}
+.chip{padding:5px 11px;font-size:12px;border-radius:14px;border:1px solid var(--bd2);background:#F2F6FA;color:#4A5B68;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--sub);color:#fff;border-color:var(--sub);font-weight:600}
+.tbl-wrap{background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:auto;max-height:58vh}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{background:#E9F0F6;color:#33475B;padding:7px 6px;text-align:center;font-weight:600;position:sticky;top:0;z-index:1;white-space:nowrap}
+td{padding:6px 7px;border-bottom:1px solid #EEF2F6;text-align:center;vertical-align:middle}
+tr:hover td{background:#F6FAFD}
+.badge{padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.badge.품절{background:#FBE9E7;color:var(--danger)}
+.badge.발주필요{background:#FDF0E6;color:var(--warn)}
+.badge.양호{background:#E6F4EA;color:var(--ok)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(20,40,60,.42);z-index:100;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:12px;padding:20px;width:92%;max-width:720px;max-height:92vh;overflow:auto}
+.modal h3{color:var(--main);margin-bottom:12px;font-size:15px}
+.form-row{margin-bottom:9px}
+.form-row label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px;font-weight:600}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:7px 9px;border:1px solid var(--bd2);border-radius:7px;font-size:13px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.empty{text-align:center;padding:30px;color:#9AA8B5;font-size:13px}
+.hint{background:#F8FAFC;border:1px solid #E5ECF2;border-left:3px solid #B9CFE2;padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:12px;color:#5A6B79;line-height:1.6}
+details.hintbox{background:#F8FAFC;border:1px solid #E5ECF2;border-left:3px solid #B9CFE2;border-radius:8px;padding:7px 12px;margin-bottom:12px;font-size:12px;color:#5A6B79}
+details.hintbox summary{cursor:pointer;font-weight:700;color:var(--main);font-size:12.5px;list-style:none}
+details.hintbox summary::before{content:'▸ ';color:var(--sub)}
+details.hintbox[open] summary::before{content:'▾ '}
+details.hintbox div{margin-top:6px;line-height:1.6}
+.quickbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F8FAFC;border:1px dashed var(--bd2);border-radius:10px;padding:9px 12px;margin-bottom:10px}
+.stat-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.stat-pill{background:#fff;padding:6px 12px;border-radius:16px;font-size:12px;border:1px solid var(--bd);color:#4A5B68}
+.stat-pill b{color:var(--main)}
+.ac-wrap{position:relative;display:inline-flex;flex:1;min-width:0;vertical-align:middle}
+.ac-list{position:absolute;top:100%;left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid var(--bd2);border-top:0;border-radius:0 0 8px 8px;box-shadow:0 8px 20px rgba(16,42,67,.14);z-index:400;display:none;text-align:left}
+.ac-item{padding:7px 12px;cursor:pointer;font-size:12.5px;border-bottom:1px solid #F0F4F7;line-height:1.4}
+.ac-list small{color:var(--muted);display:block;font-size:10.5px;margin-top:2px}
+.ac-item.sel,.ac-item:hover{background:#EAF3FB}
+/* 검색 결과 */
+.veh-card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(16,42,67,.05)}
+.part-card{padding:8px 11px;margin-bottom:7px;background:#fff;border:1px solid var(--bd);border-radius:8px}
+.part-card.ok{border-color:#CDE7D2;background:#FBFEFB}
+.part-card.out{border-color:#F0DDCF;background:#FFFCF9}
+.part-card.muted{opacity:.6;background:#FAFBFC}
+.part-card.sel{border-color:var(--sub)!important;background:#EBF3FB}
+.part-check{width:15px;height:15px;accent-color:var(--sub);margin-top:5px;cursor:pointer;flex-shrink:0}
+.part-card[onclick]{cursor:pointer}
+.pchip{display:inline-block;background:#F2F6FA;border:1px solid var(--bd);border-radius:5px;padding:1px 6px;font-size:10.5px;color:#546876;margin:1px 3px 1px 0}
+.pchip.oe{background:#FFF7EC;border-color:#F2D9B4;color:#9A5B12}
+.pchip.oth{background:#EDF7EF;border-color:#C4E2CA;color:#1E6B28}
+.thumb{width:44px;height:44px;object-fit:contain;background:#F7F9FB;border:1px solid var(--bd);border-radius:6px}
+.thumb-empty{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:#F2F5F8;border:1px dashed #C8D3DD;border-radius:6px;font-size:17px;color:#B0BEC5}
+.search-mode-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.veh-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.veh-actions .btn{background:#F2F6FA}
+#vinCatBar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+@media print{.side,.toolbar,.no-print,#cartFloat,.mode-switch,.quickbar,.veh-actions{display:none!important}.main{padding:0}.tbl-wrap{box-shadow:none;max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="logo"><h1>🚗 서정오토케어</h1><p>통합 재고 · 차대번호 검색 V18</p></div>
+    <div class="mode-switch no-print">
+      <button id="modeHq" class="on" onclick="setMode('hq')">본사 ERP</button>
+      <button id="modeCust" onclick="setMode('cust')">거래처</button>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-tab="dash" data-hq="1"><span class="ico">📊</span> 대시보드</button>
+      <button data-tab="vin" data-hq="1" data-cust="1" class="active"><span class="ico">🔍</span> 부품 검색</button>
+      <button data-tab="mystock" data-cust="1"><span class="ico">📦</span> 내 보유재고</button>
+      <button data-tab="invoice" data-hq="1"><span class="ico">📝</span> 명세서</button>
+      <button data-tab="quote" data-hq="1"><span class="ico">📑</span> 견적서</button>
+      <button data-tab="docs" data-hq="1"><span class="ico">📚</span> 문서이력</button>
+      <button data-tab="io" data-hq="1"><span class="ico">🔄</span> 입출고</button>
+      <button data-tab="stock" data-hq="1"><span class="ico">📦</span> 재고·발주</button>
+      <button data-tab="cust" data-hq="1"><span class="ico">🏪</span> 거래처</button>
+      <button data-tab="master" data-hq="1"><span class="ico">📋</span> 품목마스터</button>
+      <button data-tab="admin" data-hq="1"><span class="ico">⚙️</span> 데이터·백업</button>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="topbar"><h2 id="pageTitle">차대번호·품번 검색</h2><div class="date" id="today"></div></div>
+
+    <!-- 대시보드 -->
+    <div class="tab" id="tab-dash">
+      <div class="cards" id="dashCards"></div>
+      <details class="hintbox"><summary>대시보드 안내</summary><div>등록 품목·본사 재고·거래처 보유 재고·품절/발주 필요를 확인합니다. 데이터가 없으면 [데이터·백업] 탭에서 시드 백업을 복원하거나 엑셀을 업로드하세요.</div></details>
+      <div class="tbl-wrap"><table><thead><tr><th>품번</th><th>제품명(적용모델)</th><th>품목</th><th>본사재고</th><th>상태</th><th>발주권장</th></tr></thead><tbody id="dashUrgent"></tbody></table></div>
+    </div>
+
+    <!-- 검색 -->
+    <div class="tab active" id="tab-vin">
+      <details class="hintbox"><summary>검색 안내</summary><div>🚗 <b>차대번호(VIN) 17자리</b>를 입력하면 뒤에서부터 1자리씩 지우며 앞 8자리까지 자동 매칭됩니다. 매칭된 차량의 정비 부품(자사 품번·필요수량·OE P/No·호환 P/No)을 보여줍니다. 순정(OE)·타사 호환번호 탭으로도 검색됩니다. 품번/정보가 없는 부품은 자동 숨김 처리됩니다.</div></details>
+      <div class="search-mode-row">
+        <button class="chip on" id="modeVin" onclick="setSearchMode('vin')">🚗 차대번호(VIN)</button>
+        <button class="chip" id="modeOE" onclick="setSearchMode('oe')">🔢 순정번호(OE P/No)</button>
+        <button class="chip" id="modeOther" onclick="setSearchMode('other')">🏷️ 타사·호환 번호</button>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="vinInput" placeholder="차대번호 17자리 또는 품번 입력 (자동 검색)" style="flex:2;font-size:15px;padding:11px 14px;border:2px solid var(--sub);border-radius:10px;font-weight:bold;" oninput="doSearch()">
+        <span id="vinMatchInfo" style="font-size:12.5px;color:#666;"></span>
+      </div>
+      <div class="toolbar">
+        <label style="font-size:12px;color:#666;font-weight:bold;">거래처 선택(할인가 적용):</label>
+        <div class="ac-wrap" style="flex:1;min-width:180px;"><input type="text" id="vinCust" placeholder="거래처명 일부 입력 → 자동완성 (미선택 시 기본가)" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;"></div>
+        <span id="vinDiscInfo" class="stat-pill">할인 0%</span>
+      </div>
+      <div class="quickbar no-print">
+        <b style="font-size:12px;color:var(--main);">⚡ 선택 부품 담기</b>
+        <button class="btn" onclick="toggleAllParts()" title="검색 결과의 등록 부품 전체 선택/해제">☑ 전체 선택</button>
+        <button class="btn primary" onclick="searchQuick('quote')">📑 견적 담기</button>
+        <button class="btn green" onclick="searchQuick('cart')">🛒 장바구니</button>
+        <button class="btn gray" onclick="searchQuick('inv')">📄 명세 담기</button>
+        <span id="selCount" style="font-size:11.5px;color:var(--main);font-weight:600;">선택 0개</span>
+        <span style="font-size:11px;color:var(--muted);">부품 카드를 클릭하거나 체크박스를 선택한 뒤 담으세요.</span>
+      </div>
+      <div id="vinCatBar" style="display:flex;gap:6px;align-items:center;margin:8px 0 4px;"></div>
+      <div id="vinCatInfo" style="font-size:12px;color:#666;margin-bottom:8px;"></div>
+      <div id="vinHist" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+      <details class="hintbox no-print" style="margin-bottom:10px;"><summary>📤 차종부품DB 엑셀 업로드 · 갱신</summary><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn gray" onclick="document.getElementById('vinFile').click()">데이터가공중.xlsx 업로드</button>
+        <input type="file" id="vinFile" accept=".xlsx,.xls" style="display:none" onchange="importVehicleFile(event)">
+        <span style="font-size:11px;color:var(--muted);">차종 시트별 차대번호·부품(품번/OE/호환/수량/크기) 일괄 등록. 갱신은 이 버튼 또는 [데이터·백업] 탭에서 가능합니다.</span>
+      </div></details>
+      <div id="vinResult"></div>
+    </div>
+
+    <!-- 거래처 보유재고(거래처 모드) -->
+    <div class="tab" id="tab-mystock">
+      <details class="hintbox"><summary>내 보유재고 안내</summary><div>거래처(내가 보유한) 재고입니다. 검색에서 [사용] 버튼을 누르면 1개씩 차감됩니다. 본사에서는 [거래처관리] 탭에서 모든 거래처 재고를 조회할 수 있습니다.</div></details>
+      <div class="toolbar">
+        <div class="ac-wrap" style="flex:1;min-width:200px;"><input type="text" id="msCust" placeholder="내 거래처명 입력/선택" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;"></div>
+        <span id="msSummary" class="stat-pill"></span>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>자사 품번</th><th>품목/적용</th><th>보유수량</th><th>기본단가</th><th>할인단가</th><th class="no-print">관리</th></tr></thead><tbody id="msBody"></tbody></table></div>
+    </div>
+
+    <!-- 명세서 -->
+    <div class="tab" id="tab-invoice">
+      <details class="hintbox"><summary>명세서 작성 안내</summary><div>거래처명 자동완성 → 품번 검색 추가 → 발행 시 <b>본사 재고 차감 + 거래처 재고 자동 입고</b> + 명세서 PDF가 발행됩니다. 검색 결과의 <b>[명세+]</b> 또는 <b>[명세 담기]</b>를 누르면 이 탭으로 자동 담깁니다.</div></details>
+      <div class="card" style="padding:16px;margin-bottom:14px;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+          <div class="ac-wrap" style="flex:1;min-width:180px;"><input type="text" id="invCust" placeholder="🔍 거래처명 검색 (일부만 입력해도 자동 찾기 · 직접입력 가능)" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <input type="number" id="invDiscOverride" value="" placeholder="할인조정" min="0" max="100" style="width:78px;padding:8px;border:1px solid var(--bd);border-radius:6px;" title="이번 명세서에만 적용할 할인율(%)" oninput="renderInvTable()">
+          <span id="invDiscInfo" style="font-size:13px;color:var(--acc);font-weight:bold;min-width:70px;">할인 0%</span>
+          <input type="text" id="invRemark" placeholder="비고 (차대번호 등)" style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="ac-wrap" style="flex:2;min-width:180px;"><input type="text" id="invPn" placeholder="🔍 품번/모델명 입력 (일부입력 후 Enter)" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <input type="number" id="invQty" value="1" min="1" style="width:80px;padding:8px;border:1px solid var(--bd);border-radius:6px;">
+          <button class="btn primary" onclick="invAdd()">+ 품목 추가</button>
+        </div>
+      </div>
+      <div class="card" style="padding:16px;">
+        <table style="width:100%;font-size:13px;"><thead><tr style="background:var(--main);color:#fff;"><th style="padding:8px;">품번</th><th>제품명</th><th style="width:70px;">수량</th><th style="width:105px;">단가(할인적용)</th><th style="width:100px;">공급가</th><th style="width:80px;">부가세</th><th style="width:100px;">소계</th><th style="width:50px;">삭제</th></tr></thead><tbody id="invBody"></tbody></table>
+        <div id="invTotal" style="text-align:right;margin-top:14px;font-size:14px;line-height:2;"></div>
+        <div style="text-align:right;margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn gray" onclick="invClear()">초기화</button>
+          <button class="btn primary" onclick="invIssue()">📄 명세서 발행 (본사차감 + 거래처입고)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 견적서 -->
+    <div class="tab" id="tab-quote">
+      <details class="hintbox"><summary>견적서 안내</summary><div>견적서는 <b>재고 차감 없이</b> 가격만 안내합니다. 거래처 기본 할인율이 자동 적용됩니다. <b>[바로 명세 발행]</b>을 누르면 견적 저장과 동시에 재고 차감·거래처 입고까지 한 번에 처리됩니다.</div></details>
+      <div class="card" style="padding:16px;margin-bottom:14px;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+          <div class="ac-wrap" style="flex:1;min-width:180px;"><input type="text" id="qtCust" placeholder="🔍 거래처명 검색 (일부 입력 → 자동완성)" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <input type="number" id="qtDiscOverride" value="" placeholder="할인조정" min="0" max="100" style="width:78px;padding:8px;border:1px solid var(--bd);border-radius:6px;" oninput="renderQuoteTable()">
+          <span id="qtDiscInfo" style="font-size:13px;color:var(--acc);font-weight:bold;min-width:70px;">할인 0%</span>
+          <input type="text" id="qtRemark" placeholder="비고 (차대번호 등)" style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="ac-wrap" style="flex:2;min-width:180px;"><input type="text" id="qtPn" placeholder="🔍 품번/모델명 입력 (일부입력 후 Enter)" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;"></div>
+          <input type="number" id="qtQty" value="1" min="1" style="width:80px;padding:8px;border:1px solid var(--bd);border-radius:6px;">
+          <button class="btn primary" onclick="quoteAdd()">+ 품목 추가</button>
+        </div>
+      </div>
+      <div class="card" style="padding:16px;">
+        <table style="width:100%;font-size:13px;"><thead><tr style="background:var(--main);color:#fff;"><th style="padding:8px;">품번</th><th>제품명</th><th style="width:70px;">수량</th><th style="width:105px;">단가(할인적용)</th><th style="width:100px;">공급가</th><th style="width:80px;">부가세</th><th style="width:100px;">소계</th><th style="width:50px;">삭제</th></tr></thead><tbody id="qtBody"></tbody></table>
+        <div id="qtTotal" style="text-align:right;margin-top:14px;font-size:14px;line-height:2;"></div>
+        <div style="text-align:right;margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn gray" onclick="quoteClear()">초기화</button>
+          <button class="btn primary" onclick="quoteIssue(false)">📑 견적서 발행 (저장/PDF)</button>
+          <button class="btn green" onclick="quoteIssue(true)">📑→📄 견적 바로 명세 발행 (재고차감 + 거래처입고)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 문서이력 -->
+    <div class="tab" id="tab-docs">
+      <div class="hint">📚 발행한 겟적서·명세서 기록. 거래처·문서번호 검색, PDF 보기, 수정, 삭제, 견적→명세 전환을 지원합니다.</div>
+      <div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <select id="docFilter" onchange="renderDocs()" style="padding:8px;border:1px solid var(--bd);border-radius:6px;">
+          <option value="all">전체(견적+명세)</option><option value="견적서">견적서만</option><option value="명세서">명세서만</option>
+        </select>
+        <input type="text" id="docSearch" placeholder="거래처명·문서번호 검색" oninput="renderDocs()" style="flex:1;min-width:180px;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;">
+        <span id="docCount" style="font-size:13px;color:#666;"></span>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>구분</th><th>문서번호</th><th>날짜</th><th>거래처/비고</th><th>품목수</th><th>총계(원)</th><th>상태</th><th>작업</th></tr></thead><tbody id="docsBody"></tbody></table></div>
+    </div>
+
+    <!-- 입출고 -->
+    <div class="tab" id="tab-io">
+      <div class="toolbar">
+        <button class="btn primary" onclick="openIO()">➕ 입출고 등록</button>
+        <input type="text" id="ioSearch" placeholder="품번 검색..." oninput="renderIO()">
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>구분</th><th>품번</th><th>수량</th><th>단가</th><th>금액</th><th>거래처</th><th>비고</th><th class="no-print">삭제</th></tr></thead><tbody id="ioBody"></tbody></table></div>
+    </div>
+
+    <!-- 본사 재고 -->
+    <div class="tab" id="tab-stock">
+      <div class="toolbar">
+        <input type="text" id="stockSearch" placeholder="품번·모델명 검색..." oninput="renderStock()">
+        <select id="stockFilter" onchange="renderStock()"><option value="">전체</option><option value="품절">품절</option><option value="★발주필요">★발주필요</option><option value="양호">양호</option></select>
+        <button class="btn primary" onclick="exportCSV('stock')">📥 CSV 다운로드</button>
+      </div>
+      <div class="stat-row" id="stockStat"></div>
+      <div class="tbl-wrap"><table><thead><tr><th>품번</th><th>적용모델</th><th>품목</th><th>본사재고</th><th>안전재고</th><th>상태</th><th>발주권장</th><th>재고금액</th></tr></thead><tbody id="stockBody"></tbody></table></div>
+      <h3 style="color:var(--main);margin:20px 0 8px;font-size:15px;border-top:2px solid #E0E0E0;padding-top:14px;">📝 발주 리스트</h3>
+      <div class="toolbar no-print">
+        <button class="btn primary" onclick="window.print()">🖨️ 인쇄</button>
+        <button class="btn green" onclick="exportCSV('order')">📥 CSV</button>
+        <button class="btn gray" onclick="copyOrder()">📋 복사</button>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>품번</th><th>적용모델</th><th>현재고</th><th>발주수량</th><th>매입단가</th><th>예상금액</th><th>공급처</th></tr></thead><tbody id="orderBody"></tbody></table></div>
+      <div id="orderTotal" style="margin-top:10px;text-align:right;font-weight:bold;color:var(--main);"></div>
+    </div>
+
+    <!-- 거래처 관리 -->
+    <div class="tab" id="tab-cust">
+      <details class="hintbox"><summary>거래처 등록 안내</summary><div>상호·연락처·<b>기본 할인율(%)</b>을 저장하면 명세서/견적서/검색에서 자동 할인가가 표시됩니다. 아래에서 거래처별 보유 재고를 조회할 수 있습니다.</div></details>
+      <div class="card" style="padding:16px;margin-bottom:14px;">
+        <div style="font-weight:bold;color:var(--main);margin-bottom:10px;" id="custFormTitle">➕ 거래처 추가</div>
+        <input type="hidden" id="custEditCode" value="">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 16px;">
+          <div class="form-row" style="margin:0;"><label>거래처 코드 <span style="font-weight:normal;color:#888;">(예: C003 · 비우면 자동 부여)</span></label><input type="text" id="custCode" placeholder="예: C003"></div>
+          <div class="form-row" style="margin:0;"><label>상호 / 거래처명 <span style="color:var(--acc);font-weight:bold;">*</span></label><input type="text" id="custName" placeholder="예: SJ모터스"></div>
+          <div class="form-row" style="margin:0;"><label>전화번호 <span style="font-weight:normal;color:#888;">(연락처)</span></label><input type="text" id="custTel" placeholder="예: 010-1234-5678"></div>
+          <div class="form-row" style="margin:0;"><label>사업자등록번호</label><input type="text" id="custBiz" placeholder="예: 123-45-67890"></div>
+          <div class="form-row" style="margin:0;"><label>기본 할인율 (%) <span style="font-weight:normal;color:#888;">(기본 판매가 대비 자동 할인)</span></label><input type="number" id="custDisc" value="0" min="0" max="100" placeholder="예: 5"></div>
+          <div class="form-row" style="margin:0;"><label>비고 <span style="font-weight:normal;color:#888;">(특이사항 메모)</span></label><input type="text" id="custNote" placeholder="메모 입력"></div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" onclick="saveCust()">💾 저장</button>
+          <button class="btn gray" onclick="custFormReset()">폼 초기화</button>
+          <button class="btn gray" onclick="document.getElementById('custFile').click()">📤 거래처 엑셀/CSV 업로드</button>
+          <input type="file" id="custFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importCustFile(event)">
+        </div>
+      </div>
+      <div class="card" style="padding:16px;">
+        <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;">
+          <input type="text" id="custSearch" placeholder="🔍 거래처 검색 (상호·코드·전화)" oninput="renderCust()" style="flex:1;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;">
+          <span id="custCount" style="font-size:12px;color:#888;white-space:nowrap;"></span>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>코드</th><th>상호</th><th>전화</th><th>사업자번호</th><th>기본 할인율</th><th>보유재고</th><th>비고</th><th>관리</th></tr></thead><tbody id="custBody"></tbody></table></div>
+      </div>
+      <div class="card" style="padding:16px;margin-top:14px;">
+        <h3 style="font-size:15px;color:var(--main);margin-bottom:10px;">📦 거래처별 보유 재고 (판매 시 자동 입고 · 거래처 [사용] 시 차감)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>거래처</th><th>품번</th><th>품목/모델</th><th>보유수량</th><th>기본단가</th><th>할인단가</th><th>최근처리</th></tr></thead><tbody id="custStockBody"></tbody></table></div>
+      </div>
+      <div class="card" style="padding:16px;margin-top:14px;">
+        <h3 style="font-size:15px;color:var(--main);margin-bottom:10px;">🧾 거래처 구매(판매) 이력</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+          <select id="histCustSel" onchange="renderCustHist()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;min-width:220px;"></select>
+          <input type="date" id="histFrom" onchange="renderCustHist()" style="padding:7px 8px;border:1px solid var(--bd);border-radius:6px;">
+          <input type="date" id="histTo" onchange="renderCustHist()" style="padding:7px 8px;border:1px solid var(--bd);border-radius:6px;">
+          <span id="histSummary" style="font-size:12px;color:var(--main);font-weight:bold;margin-left:auto;"></span>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>구분</th><th>품번</th><th>내용</th><th>수량</th><th>단가</th><th>금액</th><th>비고</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 제품마스터 -->
+    <div class="tab" id="tab-master">
+      <div class="toolbar">
+        <input type="text" id="masterSearch" placeholder="품번·모델·브랜드 검색..." oninput="renderMaster()">
+        <button class="btn primary" onclick="openMaster()">➕ 신규 품목 입력</button>
+        <button class="btn green" onclick="document.getElementById('masterFile').click()">📤 제품마스터 엑셀 업로드 (ERP 시트)</button>
+        <input type="file" id="masterFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importMasterFile(event)">
+        <button class="btn gray" onclick="document.getElementById('pasteArea').style.display='block'">📋 엑셀 복사 붙여넣기</button>
+        <button class="btn gray" onclick="exportCSV('master')">📥 다운로드</button>
+      </div>
+      <div id="pasteArea" style="display:none;margin-bottom:12px;">
+        <textarea id="pasteBox" placeholder="ERP 제품마스터 시트를 통째로 복사(Ctrl+C) → 여기 붙여넣기(Ctrl+V)" style="width:100%;height:100px;padding:10px;border:2px dashed var(--sub);border-radius:8px;font-size:12px;"></textarea>
+        <button class="btn primary" style="margin-top:6px;" onclick="importPaste()">붙여넣기 등록</button>
+        <button class="btn gray" style="margin-top:6px;" onclick="document.getElementById('pasteArea').style.display='none'">닫기</button>
+      </div>
+      <details class="hintbox"><summary>가격 계산 안내</summary><div>💴 <b>매입단가 + 마진율(%)</b>을 입력하면 표준 판매가가 자동 계산됩니다. (판매가 = 매입가 ÷ (1 − 마진율)) 품번/내용이 없는 부품은 검색 결과에 표시되지 않습니다.</div></details>
+      <div id="masterCatBar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 6px;"></div>
+      <div class="tbl-wrap"><table><thead><tr><th>자사품번</th><th>공급처품번</th><th>품목</th><th>브랜드</th><th>적용모델</th><th>매입가</th><th>마진율</th><th>기본판매가</th><th>안전재고</th><th class="no-print">관리</th></tr></thead><tbody id="masterBody"></tbody></table></div>
+    </div>
+
+    <!-- 관리자/백업 -->
+    <div class="tab" id="tab-admin">
+      <details class="hintbox"><summary>데이터·백업 안내</summary><div>💾 데이터는 브라우저(localStorage)에 자동 저장됩니다. 컴퓨터 변경·백업을 위해 JSON/엑셀 백업을 다운로드하세요. 완성된 차종부품 엑셀·ERP 엑셀은 이곳에서도 업로드할 수 있습니다.</div></details>
+      <div class="cards">
+        <div class="card"><div class="lbl">차종(차대번호) 데이터</div><div class="val" id="bkVeh">0</div></div>
+        <div class="card"><div class="lbl">제품(품목) 마스터</div><div class="val" id="bkMaster">0</div></div>
+        <div class="card ok"><div class="lbl">거래처</div><div class="val" id="bkCust">0</div></div>
+        <div class="card warn"><div class="lbl">입출고 이력</div><div class="val" id="bkIO">0</div></div>
+      </div>
+      <h3 style="color:var(--main);margin:14px 0 8px;font-size:15px;">📤 데이터 업로드 / 다운로드</h3>
+      <div class="toolbar">
+        <button class="btn primary" onclick="document.getElementById('adminVehFile').click()">📤 차종부품DB 엑셀</button>
+        <input type="file" id="adminVehFile" accept=".xlsx,.xls" style="display:none" onchange="importVehicleFile(event)">
+        <button class="btn green" onclick="document.getElementById('adminMasFile').click()">📤 제품마스터 엑셀</button>
+        <input type="file" id="adminMasFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importMasterFile(event)">
+        <button class="btn gray" onclick="exportAllJSON()">📥 JSON 전체 백업</button>
+        <button class="btn gray" onclick="document.getElementById('jsonFile').click()">📤 JSON 백업 복원</button>
+        <input type="file" id="jsonFile" accept=".json" style="display:none" onchange="importJSON(event)">
+        <button class="btn primary" onclick="exportWorkbookXLSX()">📥 엑셀 전체 백업(다중시트)</button>
+        <button class="btn danger" onclick="resetAll()">⚠️ 전체 초기화</button>
+      </div>
+      <h3 style="color:var(--main);margin:20px 0 8px;font-size:15px;">📊 입출고 통계</h3>
+      <div class="toolbar no-print">
+        <label>기간</label><input type="date" id="statFrom"><span>~</span><input type="date" id="statTo">
+        <select id="statType"><option value="">전체 구분</option><option>입고</option><option>출고</option><option>반품입고</option><option>반품출고</option><option>거래처입고</option><option>거래처사용</option><option>폐기</option></select>
+        <select id="statGroup"><option value="all">전체합계</option><option value="cat">품목별</option><option value="pn">제품별</option><option value="cust">거래처별</option></select>
+        <button class="btn primary" onclick="renderIOStats()">🔍 조회</button>
+      </div>
+      <div class="tbl-wrap"><table><thead id="statHead"></thead><tbody id="statBody"></tbody></table></div>
+      <div id="statTotal" style="margin-top:10px;text-align:right;font-weight:bold;color:var(--main);"></div>
+    </div>
+  </main>
+</div>
+
+<!-- 품목(마스터) 모달 -->
+<div class="modal-bg" id="masterModal">
+  <div class="modal" style="max-width:520px;">
+    <h3 id="masterModalTitle">➕ 신규 품목 입력</h3>
+    <input type="hidden" id="mIdx">
+    <div class="form-row"><label>자사(서정오토케어) 품번 *</label><input type="text" id="mPN" placeholder="예: OF-2210"></div>
+    <div class="form-row"><label>공급처(타사) 품번</label><input type="text" id="mAR" placeholder="예: AA01031E / MANN HU721/5X"></div>
+    <div class="form-row"><label>품목분류</label>
+      <div style="display:flex;gap:6px;"><select id="mCat" style="flex:1;"></select><input type="text" id="mCatNew" placeholder="직접입력(신규분류)" style="flex:1;"></div>
+    </div>
+    <div class="form-row"><label>브랜드 / 적용모델</label><input type="text" id="mBrand" placeholder="브랜드 (예: Mercedes-Benz)" style="margin-bottom:5px;"><input type="text" id="mModel" placeholder="적용모델 (예: C-Class W205 C200)"></div>
+    <div class="form-row"><label>매입단가(원)</label><input type="number" id="mBuy" value="0" min="0" oninput="autoSell()"></div>
+    <div class="form-row"><label>마진율(%) — 판매가 자동 계산</label><input type="number" id="mMargin" value="30" min="0" max="90" oninput="autoSell()"></div>
+    <div class="form-row"><label>표준 판매가(원) — 자동 계산되며 필요시 직접 수정 가능</label><input type="number" id="mSell" value="0" min="0"></div>
+    <div class="form-row"><label>순정(OE) 품번 / 호환(Other) 품번 (검색용, 쉼표로 구분)</label><input type="text" id="mOEM" placeholder="예: A 270 180 03 09" style="margin-bottom:5px;"><input type="text" id="mOTH" placeholder="예: MANN HU 6004 X, MAHLE OX 388D"></div>
+    <div class="form-row"><label>공급처 / 안전재고 / 발주점 / MOQ</label>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;"><input type="text" id="mSup" placeholder="공급처"><input type="number" id="mSafe" value="5"><input type="number" id="mOrder" value="10"><input type="number" id="mMOQ" value="10"></div>
+    </div>
+    <div class="modal-actions"><button class="btn gray" onclick="closeModal('masterModal')">취소</button><button class="btn primary" onclick="saveMaster()">저장</button></div>
+  </div>
+</div>
+
+<!-- 입출고 모달 -->
+<div class="modal-bg" id="ioModal">
+  <div class="modal">
+    <h3>🔄 본사 입출고 등록</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div><label style="font-size:12px;font-weight:bold;color:#666;">날짜</label><input type="date" id="ioDate" style="width:100%;padding:7px;border:1px solid var(--bd);border-radius:6px;"></div>
+      <div><label style="font-size:12px;font-weight:bold;color:#666;">구분</label><select id="ioType" style="width:100%;padding:7px;border:1px solid var(--bd);border-radius:6px;"><option>입고</option><option>출고</option><option>반품입고</option><option>반품출고</option><option>폐기</option></select></div>
+    </div>
+    <div id="ioRows"></div>
+    <button class="btn gray" id="addRowBtn" style="margin:6px 0;padding:5px 12px;font-size:12px;">➕ 행 추가</button>
+    <div><label style="font-size:12px;font-weight:bold;color:#666;">거래처(입고 시 공급처 / 출고 시 거래처)</label><input type="text" id="ioCust" style="width:100%;padding:7px;border:1px solid var(--bd);border-radius:6px;"></div>
+    <div class="modal-actions"><button class="btn gray" onclick="closeModal('ioModal')">취소</button><button class="btn primary" onclick="saveIOMulti()">저장</button></div>
+  </div>
+</div>
+
+<!-- 장바구니 -->
+<div id="cartFloat" onclick="openCartModal()" style="position:fixed;bottom:24px;right:24px;z-index:200;background:var(--acc);color:#fff;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(192,0,0,.35);font-size:24px;">🛒<span id="cartBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:#FFD966;color:#C00000;font-size:11px;font-weight:bold;min-width:20px;height:20px;border-radius:10px;align-items:center;justify-content:center;padding:0 5px;">0</span></div>
+<div id="cartModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:14px;padding:22px;width:92%;max-width:660px;max-height:85vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 style="font-size:17px;color:var(--main);">🛒 장바구니</h3>
+      <button onclick="closeCartModal()" style="font-size:20px;background:none;border:none;cursor:pointer;color:#999;">✕</button>
+    </div>
+    <div style="margin-bottom:12px;padding:10px;background:#FFF8E1;border-radius:8px;border:1px solid #FFE082;">
+      <label style="font-size:12px;color:#8D6E00;font-weight:bold;">거래처 선택 (거래처별로 장바구니가 저장되고, 발행 시 거래처 재고로 입고됩니다)</label>
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+        <select id="cartCustSel2" onchange="loadCart(this.value)" style="flex:1;min-width:160px;padding:7px;border:1px solid var(--bd);border-radius:6px;font-size:13px;"><option value="">— 거래처 선택 —</option></select>
+      </div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr style="background:#F0F4F8;"><th style="padding:8px;border:1px solid #DDD;">품번</th><th style="border:1px solid #DDD;">제품명</th><th style="width:80px;border:1px solid #DDD;">수량</th><th style="width:95px;border:1px solid #DDD;">할인단가</th><th style="width:110px;border:1px solid #DDD;">소계(vat포함)</th><th style="width:50px;border:1px solid #DDD;">삭제</th></tr></thead>
+      <tbody id="cartBody"></tbody>
+    </table>
+    <div id="cartTotal" style="text-align:right;margin-top:14px;font-size:14px;"></div>
+    <div style="margin-top:14px;padding:12px;background:#F7F9FC;border-radius:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <div class="ac-wrap" style="flex:1;min-width:160px;"><input type="text" id="cartCustName" placeholder="🔍 거래처명 검색 (자동완성)" style="flex:1;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;"></div>
+      <input type="number" id="cartDiscOverride" value="" placeholder="할인조정" min="0" max="100" style="width:76px;padding:7px;border:1px solid var(--bd);border-radius:6px;" oninput="renderCartModal()">
+      <span id="cartDiscInfo" style="font-size:13px;color:var(--acc);font-weight:bold;min-width:70px;">할인 0%</span>
+      <input type="text" id="cartRemark" placeholder="비고 (차대번호 등)" style="flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;">
+    </div>
+    <div style="text-align:right;margin-top:14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn gray" onclick="closeCartModal()">닫기</button>
+      <button class="btn primary" onclick="cartMoveTo('quote')">📑 견적서로 보내기</button>
+      <button class="btn gray" onclick="cartMoveTo('inv')">📄 명세서로 보내기</button>
+      <button class="btn green" onclick="checkoutCart()">📄 판매 출고 + 명세서 발행</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 상태 및 저장 ================= */
+const K={veh:'sjc2_vehicles',mas:'sjc2_master',cus:'sjc2_customers',io:'sjc2_io',cs:'sjc2_custstock',q:'sjc2_quotes',ih:'sjc2_invhist',carts:'sjc2_carts',cc:'sjc2_curcart',hist:'sjc2_vinhist',mode:'sjc2_mode',cust:'sjc2_curcust'};
+let vehicles=JSON.parse(localStorage.getItem(K.veh)||'[]');
+let master=JSON.parse(localStorage.getItem(K.mas)||'[]');
+let customers=JSON.parse(localStorage.getItem(K.cus)||'null')||[];
+let ioList=JSON.parse(localStorage.getItem(K.io)||'[]');
+let custStock=JSON.parse(localStorage.getItem(K.cs)||'{}');
+let quotes=JSON.parse(localStorage.getItem(K.q)||'[]');
+let invHist=JSON.parse(localStorage.getItem(K.ih)||'[]');
+let carts=JSON.parse(localStorage.getItem(K.carts)||'{}');
+let cart=[]; let curCartCust=localStorage.getItem(K.cc)||'';
+let vinHist=JSON.parse(localStorage.getItem(K.hist)||'[]');
+let mode=localStorage.getItem(K.mode)||'hq';
+let curCust=localStorage.getItem(K.cust)||'';
+let searchMode='vin'; let vinActiveCats=new Set();
+let invItems=[], quoteItems=[];
+let lastHits=[]; /* 최근 검색 매칭 차종 (빠른 담기용) */
+let selectedMap=new Map(); /* 선택 부품: pn → 수량 */
+function save(){
+  localStorage.setItem(K.veh,JSON.stringify(vehicles));localStorage.setItem(K.mas,JSON.stringify(master));
+  localStorage.setItem(K.cus,JSON.stringify(customers));localStorage.setItem(K.io,JSON.stringify(ioList));
+  localStorage.setItem(K.cs,JSON.stringify(custStock));localStorage.setItem(K.q,JSON.stringify(quotes));
+  localStorage.setItem(K.ih,JSON.stringify(invHist));localStorage.setItem(K.carts,JSON.stringify(carts));
+  localStorage.setItem(K.hist,JSON.stringify(vinHist));localStorage.setItem(K.mode,mode);localStorage.setItem(K.cust,curCust);
+}
+function fmt(n){return Number(n||0).toLocaleString();}
+function splitList(s){return String(s||'').split(/[\n;,\/]+/).map(x=>x.trim()).filter(x=>x&&!/^(결품|n\/?a|na|-|—|none)$/i.test(x));}
+/* 가격: 마진율 기반 표준 판매가 = 매입가/(1-마진율) */
+function autoSell(){
+  const buy=Number(document.getElementById('mBuy').value)||0, mg=Number(document.getElementById('mMargin').value)||0;
+  if(buy>0){const sell=mg>0?Math.round(buy/(1-mg/100)/10)*10:buy;document.getElementById('mSell').value=sell;}
+}
+function discOf(name){if(!name)return 0;const c=customers.find(x=>x.name===name||x.code===name);return c?(Number(c.disc)||0):0;}
+function bizOf(name){if(!name)return '';const c=customers.find(x=>x.name===name||x.code===name);return c?(c.biz||''):'';}
+function priceFor(m,name){return Math.round((m.sell||0)*(1-discOf(name)/100));}
+/* 재고: 본사(ioList) / 거래처(custStock) */
+function getStock(pn){let i=0,o=0;ioList.forEach(r=>{if(r.pn!==pn)return;if(['입고','반품입고'].includes(r.type))i+=Number(r.qty);if(['출고','반품출고','폐기'].includes(r.type))o+=Number(r.qty);});return i-o;}
+function getCustStock(cust,pn){return ((custStock[cust]||{})[pn])||0;}
+function addCustStock(cust,pn,qty){if(!cust)return;if(!custStock[cust])custStock[cust]={};custStock[cust][pn]=(custStock[cust][pn]||0)+Number(qty);}
+function decCustStock(cust,pn,qty){if(!cust)return;if(!custStock[cust])custStock[cust]={};custStock[cust][pn]=Math.max(0,(custStock[cust][pn]||0)-Number(qty));}
+function getStatus(m){const s=getStock(m.pn);if(s<=0)return '품절';if(s<=(m.safe||0))return '★발주필요';return '양호';}
+function getOrderQty(m){const s=getStock(m.pn),st=getStatus(m);if(!['품절','★발주필요'].includes(st))return 0;const need=(m.order||10)*2-s;if(need<=0)return 0;const moq=m.moq||10;return Math.ceil(need/moq)*moq;}
+function findMasterByPN(pn){if(!pn)return null;const a=String(pn).trim().toUpperCase();return master.find(m=>String(m.pn||'').toUpperCase()===a)||master.find(m=>String(m.ar||'').toUpperCase()===a)||null;}
+
+/* 품목 분류 순서 (엑셀 그룹명 → 표준키) */
+const CAT_META=[
+ {key:'에어크리너',label:'에어크리너',icon:'🌀'},{key:'오일필터',label:'오일필터',icon:'🛢️'},
+ {key:'에어컨필터(내부)',label:'에어컨필터(내부)',icon:'❄️'},{key:'에어컨필터(외부)',label:'에어컨필터(외부)',icon:'🌬️'},
+ {key:'연료필터',label:'연료필터',icon:'⛽'},{key:'미션필터',label:'미션필터',icon:'⚙️'},
+ {key:'브레이크패드(앞)',label:'브레이크패드 앞',icon:'🛑'},{key:'브레이크패드(뒤)',label:'브레이크패드 뒤',icon:'🛑'},
+ {key:'브레이크디스크(앞)',label:'브레이크디스크 앞',icon:'🥏'},{key:'브레이크디스크(뒤)',label:'브레이크디스크 뒤',icon:'🥏'},
+ {key:'브레이크마모센서(앞)',label:'마모센서 앞',icon:'🧲'},{key:'브레이크마모센서(뒤)',label:'마모센서 뒤',icon:'🧲'}
+];
+const CAT_ORDER=CAT_META.map(c=>c.key);
+function catMeta(k){return CAT_META.find(c=>c.key===k)||{key:k,label:k,icon:'🔧'};}
+function sortedPartKeys(parts){return Object.keys(parts||{}).sort((a,b)=>{const ia=CAT_ORDER.indexOf(a),ib=CAT_ORDER.indexOf(b);const ra=ia<0?99:ia,rb=ib<0?99:ib;return ra!==rb?ra-rb:a.localeCompare(b,'ko');});}
+function partUsable(f){return f&&(String(f.p||'').trim()||splitList(f.o).length||splitList(f.t).length||String(f.d||'').trim());}
+
+/* ================= 내비게이션 / 모드 ================= */
+document.querySelectorAll('#nav button').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    document.getElementById('pageTitle').textContent=btn.textContent.trim().replace(/^\S+\s/,'');
+    render();
+  };
+});
+function setMode(m){
+  mode=m;localStorage.setItem(K.mode,m);
+  document.getElementById('modeHq').classList.toggle('on',m==='hq');
+  document.getElementById('modeCust').classList.toggle('on',m==='cust');
+  document.querySelectorAll('#nav button').forEach(b=>{
+    const ok=(m==='hq'&&b.dataset.hq)||(m==='cust'&&b.dataset.cust);
+    b.style.display=ok?'block':'none';
+  });
+  const first=document.querySelector('#nav button[style*="block"], #nav button[data-'+(m==='hq'?'hq':'cust')+'="1"]');
+  const target=document.querySelector('#nav button.active');
+  if(!target||target.style.display==='none'){const b=document.querySelector('#nav button[data-tab="'+(m==='cust'?'mystock':'vin')+'"]');if(b)b.click();}
+  render();
+}
+function switchTab(name){const b=document.querySelector('#nav button[data-tab="'+name+'"]');if(b)b.click();}
+
+/* ================= 대시보드 ================= */
+function renderDash(){
+  if(!document.getElementById('dashCards'))return;
+  const totStock=master.reduce((s,m)=>s+getStock(m.pn),0);
+  const totAmt=master.reduce((s,m)=>s+getStock(m.pn)*(m.buy||0),0);
+  const soldout=master.filter(m=>getStatus(m)==='품절').length,need=master.filter(m=>getStatus(m)==='★발주필요').length;
+  let custQty=0;Object.values(custStock).forEach(d=>Object.values(d).forEach(q=>custQty+=Number(q)||0));
+  document.getElementById('dashCards').innerHTML=
+   `<div class="card"><div class="lbl">차종(차대번호) 데이터</div><div class="val">${vehicles.length}</div></div>`+
+   `<div class="card"><div class="lbl">등록 품목</div><div class="val">${master.length}</div></div>`+
+   `<div class="card ok"><div class="lbl">본사 총 재고수량</div><div class="val">${fmt(totStock)}</div></div>`+
+   `<div class="card warn"><div class="lbl">본사 재고금액(매입기준)</div><div class="val">${fmt(totAmt)}원</div></div>`+
+   `<div class="card danger"><div class="lbl">품절</div><div class="val">${soldout}개</div></div>`+
+   `<div class="card warn"><div class="lbl">발주필요</div><div class="val">${need}개</div></div>`+
+   `<div class="card ok"><div class="lbl">거래처 수 / 보유총수량</div><div class="val">${customers.length} / ${fmt(custQty)}</div></div>`;
+  const urgent=master.filter(m=>['품절','★발주필요'].includes(getStatus(m))).slice(0,15);
+  document.getElementById('dashUrgent').innerHTML=urgent.length?urgent.map(m=>`<tr><td><b>${m.pn}</b></td><td style="text-align:left">${m.model||''}</td><td>${m.cat||''}</td><td>${getStock(m.pn)}</td><td><span class="badge ${getStatus(m).replace('★','')}">${getStatus(m)}</span></td><td><b>${getOrderQty(m)||'-'}</b></td></tr>`).join(''):'<tr><td colspan="6" class="empty">등록된 품목이 없거나 발주 필요 품목이 없습니다.</td></tr>';
+}
+
+/* ================= 본사 재고 / 발주 / 입출고 ================= */
+function renderStock(){
+  if(!document.getElementById('stockBody'))return;
+  const q=((document.getElementById('stockSearch').value||'').toLowerCase()),f=document.getElementById('stockFilter').value;
+  const list=master.filter(m=>(!q||(m.pn+' '+(m.model||'')+' '+(m.brand||'')).toLowerCase().includes(q))&&(!f||getStatus(m)===f));
+  document.getElementById('stockStat').innerHTML=`<span class="stat-pill">조회 <b>${list.length}</b></span><span class="stat-pill">품절 <b>${master.filter(m=>getStatus(m)==='품절').length}</b></span><span class="stat-pill">발주필요 <b>${master.filter(m=>getStatus(m)==='★발주필요').length}</b></span>`;
+  document.getElementById('stockBody').innerHTML=list.length?list.map(m=>{const s=getStock(m.pn),st=getStatus(m);return `<tr><td><b>${m.pn}</b></td><td style="text-align:left">${m.model||''}</td><td>${m.cat||''}</td><td><b>${s}</b></td><td>${m.safe||0}</td><td><span class="badge ${st.replace('★','')}">${st}</span></td><td>${getOrderQty(m)||'-'}</td><td>${fmt(s*(m.buy||0))}</td></tr>`;}).join(''):'<tr><td colspan="8" class="empty">검색 결과가 없습니다.</td></tr>';
+}
+function renderOrder(){
+  if(!document.getElementById('orderBody'))return;
+  const list=master.filter(m=>getOrderQty(m)>0);let total=0;
+  document.getElementById('orderBody').innerHTML=list.length?list.map(m=>{const q=getOrderQty(m),a=q*(m.buy||0);total+=a;return `<tr><td><b>${m.pn}</b></td><td style="text-align:left">${m.model||''}</td><td>${getStock(m.pn)}</td><td><b style="color:var(--danger)">${q}</b></td><td>${fmt(m.buy)}</td><td>${fmt(a)}</td><td>${m.sup||''}</td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">🎉 발주할 품목이 없습니다.</td></tr>';
+  document.getElementById('orderTotal').innerHTML=list.length?`총 ${list.length}품목 · 예상 <b style="color:var(--danger);font-size:16px;">${fmt(total)}원</b>`:'';
+}
+function renderIO(){
+  if(!document.getElementById('ioBody'))return;
+  const q=((document.getElementById('ioSearch').value||'').toLowerCase());
+  const list=ioList.filter(r=>!q||(r.pn||'').toLowerCase().includes(q)).slice().reverse();
+  document.getElementById('ioBody').innerHTML=list.length?list.map(r=>`<tr><td>${r.date}</td><td><span class="badge ${r.type==='입고'||r.type==='반품입고'?'양호':'품절'}">${r.type}</span></td><td><b>${r.pn}</b></td><td>${r.qty}</td><td>${fmt(r.price)}</td><td>${fmt(r.qty*r.price)}</td><td>${r.cust||''}</td><td style="font-size:11px;color:#777;">${r.remark||''}</td><td class="no-print"><button class="btn danger" style="padding:3px 7px;font-size:11px;" onclick="delIO(${ioList.indexOf(r)})">삭제</button></td></tr>`).join(''):'<tr><td colspan="9" class="empty">입출고 이력이 없습니다.</td></tr>';
+}
+function openIO(){document.getElementById('ioModal').classList.add('show');document.getElementById('ioDate').value=new Date().toISOString().slice(0,10);document.getElementById('ioRows').innerHTML='';addIORow();addIORow();}
+function addIORow(){const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:38% 18% 26% 18%;gap:6px;margin-bottom:6px;';row.innerHTML=`<input list="pnList" class="io-pn" placeholder="품번"><input type="number" class="io-qty" value="1" min="1"><input type="number" class="io-price" placeholder="단가"><button class="btn danger io-del" style="padding:5px;font-size:12px;">✕</button>`;document.getElementById('ioRows').appendChild(row);row.querySelector('.io-pn').onchange=function(){const m=findMasterByPN(this.value);if(m)row.querySelector('.io-price').value=m.buy||0;};row.querySelector('.io-del').onclick=function(){if(document.querySelectorAll('.io-row, #ioRows > div').length>1)row.remove();};}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='addRowBtn')addIORow();});
+function saveIOMulti(){const date=document.getElementById('ioDate').value||new Date().toISOString().slice(0,10);const type=document.getElementById('ioType').value,cust=document.getElementById('ioCust').value;let added=0;document.querySelectorAll('#ioRows > div').forEach(row=>{const pn=row.querySelector('.io-pn').value.trim();const qty=Number(row.querySelector('.io-qty').value)||0;const price=Number(row.querySelector('.io-price').value)||0;if(pn&&qty>0){ioList.push({date,type,pn,qty,price,cust,remark:''});added++;}});if(!added){alert('입력된 품목이 없습니다.');return;}save();closeModal('ioModal');render();alert(added+'건 등록 완료!');}
+function delIO(i){if(confirm('이 입출고 기록을 삭제할까요?')){ioList.splice(i,1);save();render();}}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.modal-bg').forEach(bg=>bg.onclick=e=>{if(e.target===bg)bg.classList.remove('show');});
+function copyOrder(){const list=master.filter(m=>getOrderQty(m)>0);const text=['품번,적용모델,발주수량,매입단가,예상금액',...list.map(m=>`${m.pn},${m.model||''},${getOrderQty(m)},${m.buy||0},${getOrderQty(m)*(m.buy||0)}`)].join('\n');navigator.clipboard.writeText(text).then(()=>alert('발주리스트 복사 완료!'));}
+
+/* ================= 제품마스터 ================= */
+let masterActiveCats=new Set();
+const FIXED_CATS=['에어필터','오일필터','에어컨필터','에어크리너','연료필터','미션필터','브레이크패드','브레이크디스크','브레이크마모센서','기타'];
+function refreshCatSelects(){const distinct=[...new Set(master.map(m=>(m.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));const opts=[...new Set([...FIXED_CATS,...distinct])];const el=document.getElementById('mCat');if(!el)return;const cur=el.value;el.innerHTML=opts.map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>').join('');if(cur&&[...el.options].some(o=>o.value===cur))el.value=cur;}
+function buildMasterFilters(){const freq={};master.forEach(m=>{const c=(m.cat||'').trim();if(c)freq[c]=(freq[c]||0)+1;});const f=[{label:'전체',count:master.length}];Object.keys(freq).sort((a,b)=>(freq[b]-freq[a])||a.localeCompare(b,'ko')).forEach(c=>f.push({label:c,count:freq[c]}));return f;}
+function renderMasterCatBar(){const bar=document.getElementById('masterCatBar');if(!bar)return;const fs=buildMasterFilters();bar.innerHTML=fs.map((f,i)=>{const active=i===0?masterActiveCats.size===0:masterActiveCats.has(f.label);return `<button class="chip ${active?'on':''}" onclick="toggleMasterCat(${i})">${active?'✓ ':''}${f.label} <span style="opacity:.75;font-size:10px;">${f.count}</span></button>`;}).join('');}
+function toggleMasterCat(i){const fs=buildMasterFilters();const f=fs[i];if(!f)return;if(i===0)masterActiveCats.clear();else{masterActiveCats.has(f.label)?masterActiveCats.delete(f.label):masterActiveCats.add(f.label);}renderMasterCatBar();renderMaster();}
+function renderMaster(){if(!document.getElementById('masterBody'))return;const q=((document.getElementById('masterSearch').value||'').toLowerCase());const list=master.filter(m=>(!q||(m.pn+' '+(m.ar||'')+' '+(m.model||'')+' '+(m.brand||'')).toLowerCase().includes(q))&&(masterActiveCats.size===0||masterActiveCats.has((m.cat||'').trim())));document.getElementById('masterBody').innerHTML=list.length?list.map(m=>`<tr><td><b>${m.pn}</b></td><td style="font-size:11px;color:#666;">${m.ar||''}</td><td>${m.cat||''}</td><td>${m.brand||''}</td><td style="text-align:left;font-size:11.5px;">${m.model||''}</td><td>${fmt(m.buy)}</td><td>${m.margin||0}%</td><td><b>${fmt(m.sell)}</b></td><td>${m.safe||0}</td><td class="no-print"><button class="btn gray" style="padding:3px 7px;font-size:11px;" onclick="openMaster('${m.pn}')">수정</button> <button class="btn danger" style="padding:3px 7px;font-size:11px;" onclick="delMaster('${m.pn}')">삭제</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">품목이 없습니다. [신규 품목 입력] 또는 엑셀 업로드를 사용하세요.</td></tr>';renderMasterCatBar();refreshCatSelects();}
+function openMaster(pn){refreshCatSelects();document.getElementById('masterModalTitle').textContent=pn?'✏️ 품목 수정':'➕ 신규 품목 입력';document.getElementById('mIdx').value=pn||'';['mPN','mAR','mBrand','mModel','mSup','mOEM','mOTH','mCatNew'].forEach(id=>document.getElementById(id).value='');document.getElementById('mBuy').value=0;document.getElementById('mMargin').value=30;document.getElementById('mSell').value=0;document.getElementById('mSafe').value=5;document.getElementById('mOrder').value=10;document.getElementById('mMOQ').value=10;if(pn){const m=findMasterByPN(pn);if(!m)return;document.getElementById('mIdx').value=m.pn;document.getElementById('mPN').value=m.pn;document.getElementById('mAR').value=m.ar||'';document.getElementById('mCat').value=m.cat||'';document.getElementById('mBrand').value=m.brand||'';document.getElementById('mModel').value=m.model||'';document.getElementById('mBuy').value=m.buy||0;document.getElementById('mMargin').value=m.margin||0;document.getElementById('mSell').value=m.sell||0;document.getElementById('mOEM').value=(m.oem||'');document.getElementById('mOTH').value=(m.oth||'');document.getElementById('mSup').value=m.sup||'';document.getElementById('mSafe').value=m.safe||5;document.getElementById('mOrder').value=m.order||10;document.getElementById('mMOQ').value=m.moq||10;}document.getElementById('masterModal').classList.add('show');}
+function saveMaster(){const pn=document.getElementById('mPN').value.trim();if(!pn){alert('자사 품번은 필수입니다.');return;}const old=document.getElementById('mIdx').value;const cat=(document.getElementById('mCatNew').value||'').trim()||document.getElementById('mCat').value;const data={pn,ar:document.getElementById('mAR').value.trim(),cat:cat||'기타',brand:document.getElementById('mBrand').value.trim(),model:document.getElementById('mModel').value.trim(),oem:document.getElementById('mOEM').value.trim(),oth:document.getElementById('mOTH').value.trim(),buy:Number(document.getElementById('mBuy').value)||0,margin:Number(document.getElementById('mMargin').value)||0,sell:Number(document.getElementById('mSell').value)||0,sup:document.getElementById('mSup').value.trim(),safe:Number(document.getElementById('mSafe').value)||0,order:Number(document.getElementById('mOrder').value)||1,moq:Number(document.getElementById('mMOQ').value)||1};if(old){const i=master.findIndex(m=>m.pn===old);if(i>=0)master[i]=Object.assign({},master[i],data);}else{if(master.find(m=>m.pn===pn)){alert('이미 존재하는 품번입니다.');return;}master.push(data);}save();closeModal('masterModal');render();}
+function delMaster(pn){if(confirm('['+pn+'] 품목을 삭제할까요?')){master=master.filter(m=>m.pn!==pn);save();render();}}
+
+/* ================= 입출고 통계 ================= */
+function renderIOStats(){const from=(document.getElementById('statFrom').value||'1900-01-01'),to=(document.getElementById('statTo').value||'2099-12-31');const type=document.getElementById('statType').value,group=document.getElementById('statGroup').value;const list=ioList.filter(r=>r.date>=from&&r.date<=to&&(!type||r.type===type));const agg={};list.forEach(r=>{let key='전체';if(group==='cat'){const m=findMasterByPN(r.pn);key=m?(m.cat||'기타'):'기타';}if(group==='pn')key=r.pn;if(group==='cust')key=r.cust||'미지정';if(!agg[key])agg[key]={qty:0,amt:0,cnt:0};agg[key].qty+=Number(r.qty);agg[key].amt+=Number(r.qty)*Number(r.price);agg[key].cnt++;});const keys=Object.keys(agg).sort();document.getElementById('statHead').innerHTML=group==='pn'?'<tr><th>품번</th><th>건수</th><th>수량</th><th>금액</th></tr>':'<tr><th>구분/거래처</th><th>건수</th><th>수량</th><th>금액</th></tr>';let body='',tq=0,ta=0;keys.forEach(k=>{const a=agg[k];tq+=a.qty;ta+=a.amt;body+=`<tr><td><b>${k}</b></td><td>${a.cnt}</td><td>${fmt(a.qty)}</td><td>${fmt(a.amt)}</td></tr>`;});document.getElementById('statBody').innerHTML=body||'<tr><td colspan="4" class="empty">조회 결과가 없습니다.</td></tr>';document.getElementById('statTotal').textContent=`총 ${list.length}건 · 수량 ${fmt(tq)} · 금액 ${fmt(ta)}원`;}
+
+/* ================= 검색 모드 / 자동완성 ================= */
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const SEARCH_TAB={vin:'Vin',oe:'OE',other:'Other'};
+function setSearchMode(m){searchMode=m;Object.keys(SEARCH_TAB).forEach(k=>document.getElementById('mode'+SEARCH_TAB[k]).classList.toggle('on',k===m));document.getElementById('vinInput').placeholder=m==='vin'?'차대번호 17자리 입력 (뒤에서부터 1자리씩 매칭)':(m==='oe'?'순정 OE P/No 입력 (예: A 270 180 03 09)':'타사·호환 번호 입력 (예: MANN HU 6004 X)');doSearch();}
+function custSource(q){return customers.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.code||'').toLowerCase().includes(q)||(c.tel||'').includes(q)).slice(0,8).map(c=>({name:c.name,html:`<b>${escapeHtml(c.name)}</b> <small>${c.code||''} · 할인 ${c.disc||0}% · ${c.tel||''}</small>`}));}
+function masterSource(q){return master.filter(m=>!q||(m.pn+' '+(m.ar||'')+' '+(m.model||'')+' '+(m.oem||'')+' '+(m.oth||'')).toLowerCase().includes(q)).slice(0,10).map(m=>({name:m.pn,html:`<b>${escapeHtml(m.pn)}</b> <small>${m.cat||''} · ${escapeHtml(m.model||'')} · ${fmt(m.sell)}원${discOf(curCust)?' / 할인 '+fmt(priceFor(m,curCust))+'원':''}</small>`}));}
+function attachAC(inputId,sourceFn,onPick,enterFn){const el=document.getElementById(inputId);if(!el||el.dataset.ac)return;el.dataset.ac='1';let listEl=document.createElement('div');listEl.className='ac-list';el.parentElement.style.position='relative';el.parentElement.appendChild(listEl);
+ el.addEventListener('input',()=>{const q=el.value.trim().toLowerCase();const items=sourceFn(q);listEl.innerHTML=items.length?items.map(it=>`<div class="ac-item">${it.html||escapeHtml(it.name||it)}</div>`).join(''):'<div class="ac-item" style="color:#aaa;cursor:default;">검색 결과 없음 · 직접 입력 가능</div>';listEl.style.display='block';listEl.querySelectorAll('.ac-item').forEach((d,i)=>d.onmousedown=e=>{e.preventDefault();onPick(items[i]);});});
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(enterFn)enterFn();}});
+ el.addEventListener('blur',()=>setTimeout(()=>listEl.style.display='none',200));}
+function refreshDiscLabels(){const dn=discOf(curCust);const set=(id,info,base)=>{const el=document.getElementById(id);if(el)el.textContent='할인 '+dn+'%'+(dn>0?' (−'+base+'×'+(100-dn)/100+')':'');};set('vinDiscInfo');set('invDiscInfo');set('qtDiscInfo');set('cartDiscInfo');}
+
+/* ================= 차대번호 검색 ================= */
+function doSearch(){if(searchMode==='vin')searchVIN();else searchCode();}
+function searchVIN(){const norm=(document.getElementById('vinInput').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const info=document.getElementById('vinMatchInfo');const box=document.getElementById('vinResult');if(!norm){info.textContent='';box.innerHTML='<div class="hint">차대번호를 입력하면 차량 정보와 적용 부품을 찾습니다.</div>';return;}
+ let hits=[],matchLen=0;const maxLen=Math.min(norm.length,17),minLen=norm.length<=8?3:8;
+ for(let len=maxLen;len>=minLen;len--){const key=norm.slice(0,len);hits=vehicles.filter(d=>{const c=d.code||d.v;return c===key||c.startsWith(key)||key.startsWith(c)||(d.full||'').toUpperCase().startsWith(key);});if(hits.length){matchLen=len;break;}}
+ hits.sort((a,b)=>((b.code||'')===norm?1:0)-((a.code||'')===norm?1:0)||((b.code||'').length)-((a.code||'').length));
+ if(!hits.length){info.textContent='❌ 매칭 차종 없음';box.innerHTML='<div class="empty">해당 차대번호로 등록된 차종이 없습니다.<br>시트에 차대번호(앞 8자리)를 등록하면 검색됩니다.</div>';return;}
+ info.textContent=`✅ ${hits.length}건 매칭 (${matchLen}자리 접두 매칭)`;
+ if(norm.length>=6&&!vinHist.includes(norm)){vinHist=[norm,...vinHist.filter(x=>x!==norm)].slice(0,12);save();renderVinHist();}
+ lastHits=hits;selectedMap.clear();updateSelCount();
+ box.innerHTML=hits.map((v,i)=>vehicleCardHTML(v,i)).join('');}
+function searchCode(){const raw=(document.getElementById('vinInput').value||'').trim().toUpperCase();const info=document.getElementById('vinMatchInfo');const box=document.getElementById('vinResult');
+ if(!raw){info.textContent='';box.innerHTML='<div class="hint">순정번호(OE) 또는 타사 호환번호를 입력하면, 상단에 <b>자사 품번(서정오토케어)</b>을 보여주고 아래에 <b>적용 차종 목록</b>을 표시합니다.</div>';return;}
+ const q=raw.replace(/[^A-Z0-9]/g,'');const tok=raw.split(/[\s,;\/]+/).filter(x=>x.length>=3);
+ const matched=[];vehicles.forEach(v=>{const found={};Object.entries(v.parts||{}).forEach(([k,f])=>{const hay=((f.o||'')+' '+(f.t||'')+' '+(f.p||'')).toUpperCase();const hit=tok.some(t=>hay.includes(t.toUpperCase()))||(q&&hay.replace(/[^A-Z0-9]/g,'').includes(q));if(hit)found[k]=f;});if(Object.keys(found).length)matched.push({v,found});});
+ const mHits=master.filter(m=>{const hay=((m.oem||'')+' '+(m.oth||'')+' '+(m.ar||'')+' '+(m.pn||'')).toUpperCase();return tok.some(t=>hay.includes(t.toUpperCase()))||(q&&hay.replace(/[^A-Z0-9]/g,'').includes(q));});
+ const entries=buildCodeEntries(matched,mHits);
+ info.textContent=`🔎 적용 차종 ${matched.length}대 · 자사 품번 ${entries.length}건`;
+ box.innerHTML=renderCodeParts(entries)+renderCodeVehicles(matched);}
+function buildCodeEntries(matched,mHits){const by={};
+ const add=(cat,f,veh)=>{const key=f.p?('P:'+f.p):('I:'+cat+':'+(splitList(f.o)[0]||splitList(f.t)[0]||''));let e=by[key];if(!e){e={key,pn:f.p||'',cat,oe:new Set(),oth:new Set(),sizes:new Set(),qtys:new Set(),veh:0,infoOnly:!f.p};by[key]=e;}splitList(f.o).forEach(t=>e.oe.add(t));splitList(f.t).forEach(t=>e.oth.add(t));if(f.d)e.sizes.add(f.d);if(f.q)e.qtys.add(f.q);e.veh++;};
+ matched.forEach(o=>Object.entries(o.found).forEach(([k,f])=>add(k,f)));
+ mHits.forEach(m=>{if(!by['P:'+m.pn])by['P:'+m.pn]={key:'P:'+m.pn,pn:m.pn,cat:m.cat||'기타',oe:new Set(splitList(m.oem)),oth:new Set(splitList(m.oth)),sizes:new Set(),qtys:new Set(),veh:0,infoOnly:false};const e=by['P:'+m.pn];splitList(m.oem).forEach(t=>e.oe.add(t));splitList(m.oth).forEach(t=>e.oth.add(t));});
+ return Object.values(by).sort((a,b)=>(a.infoOnly?1:0)-(b.infoOnly?1:0));}
+function renderCodeParts(entries){if(!entries.length)return '';
+ let html=`<div class="veh-card"><div style="font-weight:bold;color:var(--main);margin-bottom:10px;">🔍 검색된 자사 품번 (서정오토케어) <span style="font-size:12px;color:#888;font-weight:normal;">· ${entries.length}건</span></div>`;
+ entries.forEach(e=>{const meta=catMeta(e.cat);const m=e.pn?findMasterByPN(e.pn):null;
+  const stock=mode==='cust'?(e.pn?getCustStock(curCust,e.pn):0):(e.pn?getStock(e.pn):0);
+  const price=m?priceFor(m,curCust):0;let buttons='';
+  if(m){const q=1;if(mode==='hq')buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="addToCart('${m.pn}')">🛒 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled style="opacity:.4"':''} onclick="usePartSearch('${m.pn}')">➤ 사용(출고)</button> <button class="btn warn" style="padding:4px 10px;font-size:11.5px;" onclick="quoteAddPart('${m.pn}',${q})">📑 견적+</button>`;else buttons=`<button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled style="opacity:.4"':''} onclick="usePartSearch('${m.pn}')">사용 −1</button> <button class="btn warn" style="padding:4px 10px;font-size:11.5px;" onclick="quoteAddPart('${m.pn}',${q})">📑 견적+</button>`;}
+  const chips=[...e.qtys].map(q=>`<span class="pchip">필요수량 ${escapeHtml(q)}</span>`).join('')+[...e.sizes].map(d=>`<span class="pchip">SIZE ${escapeHtml(d)}</span>`).join('');
+  html+=`<div class="part-card ${e.infoOnly?'':(stock>0?'ok':'out')}" style="margin-bottom:8px;">
+   <div style="display:flex;gap:10px;align-items:flex-start;">
+    <div class="thumb-empty">${meta.icon}</div>
+    <div style="flex:1;min-width:0;">
+     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <div><b style="color:var(--main);">[${meta.label}]</b> ${e.pn?`<b>${escapeHtml(e.pn)}</b>`:'<span style="color:#B00;font-weight:bold;">자사 품번 미등록</span>'}${e.veh?` <span class="pchip">적용 ${e.veh}대</span>`:''} ${chips}</div>
+      ${(m&&(price>0||stock>0))?`<div style="text-align:right;white-space:nowrap;"><b style="font-size:14px;color:var(--acc);">${fmt(price)}원</b>${discOf(curCust)>0&&m.sell?`<div style="font-size:10.5px;color:var(--muted);text-decoration:line-through;">${fmt(m.sell)}원</div>`:''}<div style="font-size:11px;color:var(--muted);">${mode==='cust'?'내 보유':'본사재고'} <b>${stock}</b></div></div>`:''}
+     </div>
+     ${e.oe.size?`<div style="margin:4px 0 2px;font-size:10.5px;color:#666;">OE P/No (순정)</div><div>${[...e.oe].map(t=>`<span class="pchip oe">${escapeHtml(t)}</span>`).join('')}</div>`:''}
+     ${e.oth.size?`<div style="margin:4px 0 2px;font-size:10.5px;color:#666;">Other P/No (타사·호환)</div><div>${[...e.oth].map(t=>`<span class="pchip oth">${escapeHtml(t)}</span>`).join('')}</div>`:''}
+     ${buttons?`<div style="margin-top:6px;">${buttons}</div>`:''}
+    </div></div></div>`;});
+ return html+'</div>';}
+function renderCodeVehicles(matched){if(!matched.length)return '<div class="veh-card"><div class="empty">검색 조건에 맞는 차종이 없습니다.</div></div>';
+ let html=`<div class="veh-card"><div style="font-weight:bold;color:var(--main);margin-bottom:10px;">🚗 적용 차종 목록 <span style="font-size:12px;color:#888;font-weight:normal;">· ${matched.length}대</span></div>
+ <div class="tbl-wrap" style="max-height:420px;box-shadow:none;border:1px solid var(--bd);"><table><colgroup><col style="width:110px"><col style="width:250px"><col style="width:150px"><col style="width:80px"><col style="width:90px"><col style="width:120px"><col style="width:70px"><col></colgroup>
+ <thead><tr><th>차대 접두</th><th>차종 (브랜드·모델)</th><th>타입</th><th>연식</th><th>배기량</th><th>엔진코드</th><th>마력</th><th>적용 부품</th></tr></thead><tbody>`;
+ matched.forEach(o=>{const v=o.v;const parts=Object.entries(o.found).map(([k,f])=>{const meta=catMeta(k);const q=f.q?` <span style="color:var(--sub);">×${escapeHtml(f.q)}</span>`:'';return `<span class="pchip" title="${escapeHtml(f.d||'')}">${meta.icon} ${meta.label}${q}</span>`;}).join('');
+ html+=`<tr><td><b>${escapeHtml(v.v)}</b></td><td style="text-align:left;"><b>${escapeHtml(v.b||'')}</b> ${escapeHtml(v.m||'')}</td><td style="text-align:left;font-size:11.5px;">${escapeHtml(v.t||'-')}</td><td>${escapeHtml(v.y||'-')}</td><td>${escapeHtml(v.disp||'-')}</td><td>${escapeHtml(v.ec||'-')}</td><td>${v.hp?escapeHtml(v.hp)+'HP':'-'}</td><td style="text-align:left;">${parts}</td></tr>`;});
+ return html+'</tbody></table></div></div>';}
+function vehicleCardHTML(v,idx){const parts=sortedPartKeys(v.parts||{}).filter(k=>partUsable(v.parts[k])).filter(k=>vinActiveCats.size===0||vinActiveCats.has(k));
+ const body=parts.map(k=>partCardHTML(v,k,v.parts[k])).join('');
+ const act=`<div class="veh-actions">
+   <button class="btn" onclick="vehicleQuick(${idx},'quote')">📑 견적 담기</button>
+   <button class="btn" onclick="vehicleQuick(${idx},'cart')">🛒 장바구니</button>
+   <button class="btn" onclick="vehicleQuick(${idx},'inv')">📄 명세 담기</button>
+  </div>`;
+ return `<div class="veh-card">
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+   <div style="width:52px;height:52px;border-radius:10px;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px;flex-shrink:0;">${escapeHtml((v.b||'').slice(0,2).toUpperCase())}</div>
+   <div style="flex:1;min-width:220px;">
+    <div style="font-size:16px;font-weight:bold;color:var(--main);">${escapeHtml(v.m||v.b||'차종미등록')}${v.t?' · '+escapeHtml(v.t):''}</div>
+    <div style="font-size:12px;color:#666;margin-top:3px;">${escapeHtml(v.b||'')} · ${escapeHtml(v.y||'연식미상시')} · ${escapeHtml(v.disp||'')}${v.ec?' · 엔진 '+escapeHtml(v.ec):''}${v.hp?' · '+escapeHtml(v.hp)+'HP':''}${v.oil?' · 오일 '+escapeHtml(v.oil):''}</div>
+    <div style="margin-top:5px;">${v.code&&v.code!==v.v?`<span class="pchip" style="background:#E3F2FD;border-color:#90CAF9;color:#0D47A1;">차대번호 ${escapeHtml(v.code)}</span>`:`<span class="pchip" style="background:#E3F2FD;border-color:#90CAF9;color:#0D47A1;">차대번호 접두 ${escapeHtml(v.v)}</span>`}${v.full?` <span class="pchip">전체 VIN ${escapeHtml(v.full)}</span>`:''}</div>
+   </div>
+  </div>
+  ${act}
+  <div style="margin-top:10px;">${body||'<div class="empty" style="padding:12px;">이 차종에 등록된 부품이 없습니다. (데이터 입력 시 자동 노출)</div>'}</div></div>`;}
+function partCardHTML(v,catKey,f){const meta=catMeta(catKey);const m=findMasterByPN(f.p);const registered=!!m;
+ const stock=registered?(mode==='cust'?getCustStock(curCust,m.pn):getStock(m.pn)):0;
+ const price=registered?priceFor(m,curCust):0;const oe=splitList(f.o),oth=splitList(f.t);const q=parseQty(f.q);
+ const checked=registered&&selectedMap.has(m.pn);
+ let buttons='';if(m){const extra=`<button class="btn warn" style="padding:4px 10px;font-size:11.5px;" title="견적서에 담기" onclick="event.stopPropagation();quoteAddPart('${m.pn}',${q})">📑 견적+</button> <button class="btn gray" style="padding:4px 10px;font-size:11.5px;" title="명세서에 담기" onclick="event.stopPropagation();invAddPart('${m.pn}',${q})">📄 명세+</button>`;if(mode==='hq')buttons=`<button class="btn primary" style="padding:4px 10px;font-size:11.5px;" onclick="event.stopPropagation();addToCart('${m.pn}')">🛒 담기</button> <button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled':''} onclick="event.stopPropagation();usePartSearch('${m.pn}')">➤ 사용(출고)</button> ${extra}`;else buttons=`<button class="btn green" style="padding:4px 10px;font-size:11.5px;" ${stock<=0?'disabled':''} onclick="event.stopPropagation();usePartSearch('${m.pn}')">사용 −1</button> ${extra}`;}
+ const img=f.img?`<img class="thumb" src="${escapeHtml(f.img)}" alt="부품이미지">`:`<div class="thumb-empty">${meta.icon}</div>`;
+ const head=registered
+  ?`<b style="color:var(--main);">[${meta.label}]</b> <b>${escapeHtml(m.pn||f.p)}</b>${f.q?` <span class="pchip">수량 ${escapeHtml(f.q)}</span>`:''}${f.d?` <span class="pchip">SIZE ${escapeHtml(f.d)}</span>`:''}`
+  :`<b style="color:var(--main);">[${meta.label}]</b> <span style="color:#9AA8B5;font-weight:600;">자사 품번 미등록</span>`;
+ const cls='part-card '+(registered?(checked?'sel':(stock>0?'ok':'out')):'muted');
+ const pick=registered?`onclick="cardPick(this,'${m.pn}',${q})"`:'';
+ return `<div class="${cls}" ${pick}>
+  <div style="display:flex;gap:10px;align-items:flex-start;">
+   ${registered?`<input type="checkbox" class="part-check" data-pn="${m.pn}" ${checked?'checked':''} onclick="event.stopPropagation()" onchange="applyPick(this.checked,'${m.pn}',${q})">`:''}
+   ${img}
+   <div style="flex:1;min-width:0;">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+     <div>${head}</div>
+     ${(registered&&(price>0||stock>0))?`<div style="text-align:right;white-space:nowrap;"><b style="font-size:14px;color:var(--acc);">${fmt(price)}원</b>${discOf(curCust)>0&&m.sell?`<div style="font-size:10.5px;color:var(--muted);text-decoration:line-through;">${fmt(m.sell)}원</div>`:''}<div style="font-size:11px;color:var(--muted);">${mode==='cust'?'내 보유':'본사재고'} <b>${stock}</b></div></div>`:''}
+    </div>
+    ${registered&&m.ar?`<div style="font-size:10.5px;color:var(--muted);margin-top:3px;">공급처 품번: <span style="color:#4A5B68;">${escapeHtml(m.ar)}</span></div>`:''}
+    ${registered&&oe.length?`<div style="margin:4px 0 2px;font-size:10.5px;color:var(--muted);">OE P/No</div><div>${oe.map(t=>`<span class="pchip oe">${escapeHtml(t)}</span>`).join('')}</div>`:''}
+    ${registered&&oth.length?`<div style="margin:4px 0 2px;font-size:10.5px;color:var(--muted);">Other P/No</div><div>${oth.map(t=>`<span class="pchip oth">${escapeHtml(t)}</span>`).join('')}</div>`:''}
+    ${registered?`<div style="margin-top:6px;">${buttons}</div>`:''}
+   </div></div></div>`;}
+function usePartSearch(pn){const m=findMasterByPN(pn);if(!m)return;
+ if(mode==='hq'){if(!curCust){alert('먼저 검색 상단에서 거래처를 선택해 주세요.');return;}if(getStock(pn)<=0){alert('본사 재고가 없습니다.');return;}ioList.push({date:new Date().toISOString().slice(0,10),type:'출고',pn,qty:1,price:priceFor(m,curCust),cust:curCust,remark:'검색에서 사용'});addCustStock(curCust,pn,1);save();render();alert('['+pn+'] 1건 출고 → '+curCust+' 거래처 재고 입고');}
+ else{if(!curCust){alert('내 거래처명을 입력해 주세요.');return;}if(getCustStock(curCust,pn)<=0){alert('보유 재고가 없습니다.');return;}decCustStock(curCust,pn,1);ioList.push({date:new Date().toISOString().slice(0,10),type:'거래처사용',pn,qty:1,price:priceFor(m,curCust),cust:curCust,remark:'검색에서 사용'});save();render();alert('['+pn+'] 1개 사용 차감되었습니다.');}}
+
+/* ================= 검색 결과 → 견적/명세/장바구니 빠른 담기 ================= */
+function parseQty(q){const n=parseInt(String(q||'').replace(/[^0-9]/g,''),10);return Number.isFinite(n)&&n>0?n:1;}
+function collectVehicleItems(v){const out=[];Object.entries(v.parts||{}).forEach(([k,f])=>{const m=f.p&&findMasterByPN(f.p);if(m)out.push({pn:m.pn,name:m.model||m.cat||k,qty:parseQty(f.q)});});return out;}
+function mergeItems(arr,items){items.forEach(it=>{const ex=arr.find(x=>x.pn===it.pn);if(ex)ex.qty+=it.qty;else arr.push({pn:it.pn,name:it.name,qty:it.qty});});}
+function currentCustName(){return (document.getElementById('vinCust').value||'').trim()||curCust||'';}
+function pushSearchItems(target,items){
+ if(!items.length){alert('마스터(품목)로 등록된 부품이 없습니다.\n제품마스터에서 자사 품번을 등록하면 가격과 담기가 가능합니다.');return;}
+ const cust=currentCustName();
+ if(target==='quote'){mergeItems(quoteItems,items);if(cust)document.getElementById('qtCust').value=cust;switchTab('quote');renderQuoteTable();alert(items.length+'개 품목을 견적서에 담았습니다.\n금액 확인 후 [견적 발행] 또는 [바로 명세 발행]을 누르세요.');}
+ else if(target==='inv'){mergeItems(invItems,items);if(cust)document.getElementById('invCust').value=cust;switchTab('invoice');renderInvTable();alert(items.length+'개 품목을 명세서에 담았습니다.\n거래처 확인 후 [명세서 발행]을 누르세요.');}
+ else{if(!cust){alert('먼저 검색 상단에서 거래처를 선택하세요.');return;}curCartCust=cust;carts[cust]=carts[cust]||[];mergeItems(carts[cust],items);save();updateCartBadge();alert(items.length+'개 품목을 장바구니에 담았습니다.\n하단 🛒에서 [판매 출고 + 명세서 발행]할 수 있습니다.');}
+}
+function updateSelCount(){const el=document.getElementById('selCount');if(el)el.textContent='선택 '+selectedMap.size+'개';}
+function applyPick(checked,pn,qty){if(checked)selectedMap.set(pn,Number(qty)||1);else selectedMap.delete(pn);updateSelCount();}
+function cardPick(cardEl,pn,qty){const cb=cardEl.querySelector('.part-check');if(!cb)return;cb.checked=!cb.checked;applyPick(cb.checked,pn,qty);cardEl.classList.toggle('sel',cb.checked);}
+function toggleAllParts(){const items=[];lastHits.forEach(v=>Object.entries(v.parts||{}).forEach(([k,f])=>{const m=f.p&&findMasterByPN(f.p);if(m)items.push({pn:m.pn,q:parseQty(f.q)});}));if(!items.length){alert('등록된 부품이 없습니다.');return;}if(selectedMap.size>0)selectedMap.clear();else items.forEach(x=>selectedMap.set(x.pn,x.q));updateSelCount();document.querySelectorAll('.part-check').forEach(cb=>{const on=selectedMap.has(cb.dataset.pn);cb.checked=on;const card=cb.closest('.part-card');if(card)card.classList.toggle('sel',on);});}
+function selectedItems(){const out=[];selectedMap.forEach((qty,pn)=>{const m=findMasterByPN(pn);if(m)out.push({pn,name:m.model||m.cat,qty});});return out;}
+function vehicleQuick(i,target){const v=lastHits[i];if(!v)return;const items=[];Object.entries(v.parts||{}).forEach(([k,f])=>{const m=f.p&&findMasterByPN(f.p);if(m&&selectedMap.has(m.pn))items.push({pn:m.pn,name:m.model||m.cat,qty:selectedMap.get(m.pn)});});if(!items.length){alert('이 차종에서 선택된 부품이 없습니다. 부품 카드의 체크박스를 먼저 선택하세요.');return;}pushSearchItems(target,items);selectedMap.clear();updateSelCount();if(searchMode==='vin'&&document.getElementById('vinInput').value)doSearch();}
+function searchQuick(target){const items=selectedItems();if(!items.length){alert('먼저 담을 부품의 체크박스를 선택하세요. (카드 클릭으로도 선택됩니다)');return;}pushSearchItems(target,items);selectedMap.clear();updateSelCount();if(searchMode==='vin'&&document.getElementById('vinInput').value)doSearch();}
+function quoteAddPart(pn,qty){const m=findMasterByPN(pn);if(!m)return;qty=qty||1;const ex=quoteItems.find(x=>x.pn===pn);if(ex)ex.qty+=qty;else quoteItems.push({pn,name:m.model||m.cat,qty});renderQuoteTable();}
+function invAddPart(pn,qty){const m=findMasterByPN(pn);if(!m)return;qty=qty||1;const ex=invItems.find(x=>x.pn===pn);if(ex)ex.qty+=qty;else invItems.push({pn,name:m.model||m.cat,qty});renderInvTable();}
+function cartMoveTo(target){if(!cart.length){alert('장바구니가 비었습니다.');return;}const arr=target==='quote'?quoteItems:invItems;cart.forEach(x=>{const m=findMasterByPN(x.pn);if(!m)return;const ex=arr.find(y=>y.pn===x.pn);if(ex)ex.qty+=x.qty;else arr.push({pn:x.pn,name:m.model||m.cat,qty:x.qty});});if(curCartCust){const el=document.getElementById(target==='quote'?'qtCust':'invCust');if(el)el.value=curCartCust;}closeCartModal();switchTab(target==='quote'?'quote':'invoice');target==='quote'?renderQuoteTable():renderInvTable();alert('장바구니 품목을 '+(target==='quote'?'견적서':'명세서')+'로 옮겼습니다.');}
+
+/* 부품 분류 칩 필터 (차종 검색) */
+function renderVinCatBar(){const bar=document.getElementById('vinCatBar');if(!bar)return;const freq={};vehicles.forEach(v=>Object.entries(v.parts||{}).forEach(([k,f])=>{if(partUsable(f))freq[k]=(freq[k]||0)+1;}));const keys=[...Object.keys(freq)].sort((a,b)=>{const ia=CAT_ORDER.indexOf(a),ib=CAT_ORDER.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib);});
+ let html=`<button class="chip ${vinActiveCats.size===0?'on':''}" onclick="toggleVinCat('')">전체</button>`;html+=keys.map(k=>{const on=vinActiveCats.has(k);const meta=catMeta(k);return `<button class="chip ${on?'on':''}" onclick="toggleVinCat('${k.replace(/'/g,"\\'")}')">${on?'✓ ':''}${meta.icon} ${meta.label} <span style="opacity:.75;font-size:10px;">${freq[k]}</span></button>`;}).join('');bar.innerHTML=html;
+ document.getElementById('vinCatInfo').textContent=vinActiveCats.size?`선택: ${[...vinActiveCats].join(', ')}`:'';}
+function toggleVinCat(k){if(!k){vinActiveCats.clear();}else{vinActiveCats.has(k)?vinActiveCats.delete(k):vinActiveCats.add(k);}renderVinCatBar();if(searchMode==='vin'&&document.getElementById('vinInput').value)doSearch();else{const box=document.getElementById('vinResult');lastHits=vehicles.slice(0,30);if(vehicles.length)box.innerHTML=lastHits.map((v,i)=>vehicleCardHTML(v,i)).join('');}}
+function renderVinHist(){const el=document.getElementById('vinHist');if(!el)return;if(!vinHist.length){el.innerHTML='';return;}el.innerHTML='<span style="font-size:11.5px;color:#888;margin-right:4px;">최근 검색:</span>'+vinHist.map(h=>`<button class="chip" style="font-size:11.5px;" onclick="document.getElementById('vinInput').value='${h}';doSearch()">VIN ${h.slice(0,8)}…</button>`).join('');}
+
+/* ================= 장바구니 ================= */
+function updateCartBadge(){let n=0;Object.values(carts).forEach(c=>c.forEach(x=>n+=Number(x.qty)));const b=document.getElementById('cartBadge');b.textContent=n;b.style.display=n?'inline-flex':'none';}
+function addToCart(pn){const m=findMasterByPN(pn);if(!m)return;if(!curCartCust){alert('장바구니 상단에서 거래처를 먼저 선택하세요.');openCartModal();return;}const ex=cart.find(x=>x.pn===pn);if(ex)ex.qty++;else cart.push({pn,qty:1});carts[curCartCust]=cart;save();updateCartBadge();renderCartModal();}
+function openCartModal(){const sel=document.getElementById('cartCustSel2');sel.innerHTML='<option value="">— 거래처 선택 —</option>'+customers.map(c=>`<option value="${escapeHtml(c.name)}" ${c.name===curCartCust?'selected':''}>${escapeHtml(c.name)} (${c.disc||0}%)</option>`).join('');if(curCartCust){sel.value=curCartCust;loadCart(curCartCust);}document.getElementById('cartModal').style.display='flex';renderCartModal();}
+function closeCartModal(){document.getElementById('cartModal').style.display='none';save();}
+function loadCart(cust){curCartCust=cust;localStorage.setItem(K.cc,cust);cart=(carts[cust]||[]).slice();document.getElementById('cartCustName').value=cust;renderCartModal();}
+function cartQty(i,d){cart[i].qty=Math.max(1,Number(cart[i].qty)+d);carts[curCartCust]=cart;renderCartModal();}
+function cartDel(i){cart.splice(i,1);carts[curCartCust]=cart;renderCartModal();}
+function renderCartModal(){const disc=Number(document.getElementById('cartDiscOverride').value)||discOf(curCartCust);let body='',tot=0;
+ body=cart.map((x,i)=>{const m=findMasterByPN(x.pn);if(!m)return '';const up=Math.round((m.sell||0)*(1-disc/100));const sub=Math.round(x.qty*up*1.1);tot+=sub;return `<tr><td><b>${x.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(m.model||m.cat||'')}</td><td><button class="btn gray" style="padding:2px 7px;" onclick="cartQty(${i},-1)">−</button> ${x.qty} <button class="btn gray" style="padding:2px 7px;" onclick="cartQty(${i},1)">＋</button></td><td>${fmt(up)}</td><td>${fmt(sub)}</td><td><button class="btn danger" style="padding:2px 7px;font-size:11px;" onclick="cartDel(${i})">✕</button></td></tr>`;}).join('');
+ document.getElementById('cartBody').innerHTML=body||'<tr><td colspan="6" class="empty">장바구니가 비었습니다. 검색에서 [담기]를 누르세요.</td></tr>';
+ document.getElementById('cartTotal').innerHTML=`총 <b style="color:var(--acc);font-size:18px;">${fmt(tot)}원</b> (부가세 10% 포함)`;document.getElementById('cartDiscInfo').textContent='할인 '+disc+'%';updateCartBadge();}
+
+/* ================= 명세서 / 견적서 ================= */
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function genDocNo(kind){const p=kind==='명세서'?'INV':'QT';const n=(kind==='명세서'?invHist:quotes).length+1;return p+todayStr().replace(/-/g,'')+'-'+String(n).padStart(3,'0');}
+function effDisc(overrideId,cust){const o=Number(document.getElementById(overrideId).value);return Number.isFinite(o)&&o!==0?o:discOf(cust);}
+function makeDoc(kind,cust,items,disc,remark){const sup=items.reduce((s,x)=>s+x.price*x.qty,0);const vat=Math.round(sup*0.1);return{kind,no:genDocNo(kind),date:todayStr(),cust,biz:bizOf(cust),items,sup,vat,total:sup+vat,disc,remark};}
+function invAdd(){const pn=document.getElementById('invPn').value.trim();const m=findMasterByPN(pn);if(!m){alert('마스터에 등록된 품번이 아닙니다. 검색창 자동완성을 이용하세요.');return;}const qty=Math.max(1,Number(document.getElementById('invQty').value)||1);const ex=invItems.find(x=>x.pn===m.pn);if(ex)ex.qty+=qty;else invItems.push({pn:m.pn,name:m.model||m.cat,qty});document.getElementById('invPn').value='';renderInvTable();}
+function invDel(i){invItems.splice(i,1);renderInvTable();}
+function invQty(i,d){invItems[i].qty=Math.max(1,invItems[i].qty+d);renderInvTable();}
+function invClear(){invItems=[];document.getElementById('invRemark').value='';renderInvTable();}
+function renderInvTable(){if(!document.getElementById('invBody'))return;const cust=document.getElementById('invCust').value.trim();const disc=effDisc('invDiscOverride',cust);document.getElementById('invDiscInfo').textContent='할인 '+disc+'%';
+ document.getElementById('invBody').innerHTML=invItems.map((x,i)=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;const sup=x.qty*up,vat=Math.round(sup*0.1);return `<tr><td><b>${x.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(x.name||'')}</td><td><button class="btn gray" style="padding:2px 7px;" onclick="invQty(${i},-1)">−</button> ${x.qty} <button class="btn gray" style="padding:2px 7px;" onclick="invQty(${i},1)">＋</button></td><td>${fmt(up)}</td><td>${fmt(sup)}</td><td>${fmt(vat)}</td><td><b>${fmt(sup+vat)}</b></td><td><button class="btn danger" style="padding:2px 7px;font-size:11px;" onclick="invDel(${i})">✕</button></td></tr>`;}).join('');
+ const sup=invItems.reduce((s,x)=>{const m=findMasterByPN(x.pn);return s+(m?Math.round((m.sell||0)*(1-disc/100))*x.qty:0);},0);const vat=Math.round(sup*0.1);
+ document.getElementById('invTotal').innerHTML=`공급가액 <b>${fmt(sup)}원</b> · 부가세 <b>${fmt(vat)}원</b> · 합계 <b style="color:var(--acc);font-size:18px;">${fmt(sup+vat)}원</b>`;}
+function invIssue(){const cust=document.getElementById('invCust').value.trim();if(!cust){alert('거래처명을 입력하세요. (자동완성 선택 또는 직접 입력)');return;}if(!invItems.length){alert('추가된 품목이 없습니다.');return;}const disc=effDisc('invDiscOverride',cust);const remark=document.getElementById('invRemark').value;
+ const items=invItems.map(x=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;return{pn:x.pn,name:x.name,qty:x.qty,price:up};});
+ items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust,remark});addCustStock(cust,x.pn,x.qty);});
+ const doc=makeDoc('명세서',cust,items,disc,remark);invHist.push(doc);save();invItems=[];renderInvTable();render();openDoc(doc);alert('명세서 발행 완료\n· 본사 재고 차감\n· '+cust+' 거래처 재고 입고');}
+function quoteAdd(){const pn=document.getElementById('qtPn').value.trim();const m=findMasterByPN(pn);if(!m){alert('마스터에 등록된 품번이 아닙니다.');return;}const qty=Math.max(1,Number(document.getElementById('qtQty').value)||1);const ex=quoteItems.find(x=>x.pn===m.pn);if(ex)ex.qty+=qty;else quoteItems.push({pn:m.pn,name:m.model||m.cat,qty});document.getElementById('qtPn').value='';renderQuoteTable();}
+function quoteDel(i){quoteItems.splice(i,1);renderQuoteTable();}
+function quoteQty(i,d){quoteItems[i].qty=Math.max(1,quoteItems[i].qty+d);renderQuoteTable();}
+function quoteClear(){quoteItems=[];document.getElementById('qtRemark').value='';renderQuoteTable();}
+function renderQuoteTable(){if(!document.getElementById('qtBody'))return;const cust=document.getElementById('qtCust').value.trim();const disc=effDisc('qtDiscOverride',cust);document.getElementById('qtDiscInfo').textContent='할인 '+disc+'%';
+ document.getElementById('qtBody').innerHTML=quoteItems.map((x,i)=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;const sup=x.qty*up,vat=Math.round(sup*0.1);return `<tr><td><b>${x.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(x.name||'')}</td><td><button class="btn gray" style="padding:2px 7px;" onclick="quoteQty(${i},-1)">−</button> ${x.qty} <button class="btn gray" style="padding:2px 7px;" onclick="quoteQty(${i},1)">＋</button></td><td>${fmt(up)}</td><td>${fmt(sup)}</td><td>${fmt(vat)}</td><td><b>${fmt(sup+vat)}</b></td><td><button class="btn danger" style="padding:2px 7px;font-size:11px;" onclick="quoteDel(${i})">✕</button></td></tr>`;}).join('');
+ const sup=quoteItems.reduce((s,x)=>{const m=findMasterByPN(x.pn);return s+(m?Math.round((m.sell||0)*(1-disc/100))*x.qty:0);},0);const vat=Math.round(sup*0.1);
+ document.getElementById('qtTotal').innerHTML=`공급가액 <b>${fmt(sup)}원</b> · 부가세 <b>${fmt(vat)}원</b> · 합계 <b style="color:var(--acc);font-size:18px;">${fmt(sup+vat)}원</b>`;}
+function quoteIssue(convert){const cust=document.getElementById('qtCust').value.trim();if(!cust){alert('거래처명을 입력하세요.');return;}if(!quoteItems.length){alert('추가된 품목이 없습니다. 검색에서 [견적+] 또는 [견적 담기]를 먼저 누르세요.');return;}const disc=effDisc('qtDiscOverride',cust);const remark=document.getElementById('qtRemark').value;
+ const items=quoteItems.map(x=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;return{pn:x.pn,name:x.name,qty:x.qty,price:up};});
+ const doc=makeDoc('견적서',cust,items,disc,remark);quotes.push(doc);save();
+ if(convert){items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust,remark:'견적 바로 명세 전환'});addCustStock(cust,x.pn,x.qty);});const idoc=makeDoc('명세서',cust,items,disc,remark+' (견적 '+doc.no+' 전환)');invHist.push(idoc);save();quoteItems=[];renderQuoteTable();render();openDoc(idoc);alert('견적서 저장 + 명세서 발행 완료\n· 본사 재고 차감\n· '+cust+' 거래처 재고 입고');return;}
+ quoteItems=[];renderQuoteTable();render();openDoc(doc);alert('견적서가 저장되었습니다. (재고 차감 없음)\n이력 탭에서 [명세전환]도 가능합니다.');}
+function checkoutCart(){const disc=Number(document.getElementById('cartDiscOverride').value)||discOf(curCartCust);if(!curCartCust){alert('거래처를 선택하세요.');return;}if(!cart.length){alert('장바구니가 비었습니다.');return;}const cust=curCartCust;const remark=document.getElementById('cartRemark').value;
+ const items=cart.map(x=>{const m=findMasterByPN(x.pn);const up=m?Math.round((m.sell||0)*(1-disc/100)):0;return{pn:x.pn,name:m?(m.model||m.cat):'',qty:x.qty,price:up};});
+ items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust,remark:remark||'장바구니 출고'});addCustStock(cust,x.pn,x.qty);});
+ const doc=makeDoc('명세서',cust,items,disc,remark);invHist.push(doc);delete carts[cust];cart=[];save();closeCartModal();render();openDoc(doc);}
+
+/* ================= 문서이력 ================= */
+function renderDocs(){if(!document.getElementById('docsBody'))return;const f=document.getElementById('docFilter').value,q=document.getElementById('docSearch').value.trim().toLowerCase();
+ let all=[...quotes.map(d=>({d,kind:'견적서'})),...invHist.map(d=>({d,kind:'명세서'}))].filter(x=>(!f||x.d.kind===f)&&(!q||(x.d.cust||'').toLowerCase().includes(q)||(x.d.no||'').toLowerCase().includes(q)));
+ document.getElementById('docCount').textContent='총 '+all.length+'건';
+ document.getElementById('docsBody').innerHTML=all.length?all.map((x,idx)=>{const d=x.d;return `<tr><td><span class="badge ${d.kind==='견적서'?'양호':'품절'}">${d.kind}</span></td><td><b>${d.no}</b></td><td>${d.date}</td><td>${escapeHtml(d.cust||'')}<div style="font-size:10.5px;color:#888;">${escapeHtml(d.remark||'')}</div></td><td>${d.items.length}</td><td><b>${fmt(d.total)}</b></td><td>할인 ${d.disc||0}%</td><td class="no-print"><button class="btn primary" style="padding:3px 8px;font-size:11px;" onclick="openDocById('${d.kind}','${d.no}')">보기/PDF</button> ${d.kind==='견적서'?`<button class="btn green" style="padding:3px 8px;font-size:11px;" onclick="quoteToInvoice('${d.no}')">명세전환</button>`:''} <button class="btn danger" style="padding:3px 8px;font-size:11px;" onclick="delDoc('${d.kind}','${d.no}')">삭제</button></td></tr>`;}).join(''):'<tr><td colspan="8" class="empty">발행된 문서가 없습니다.</td></tr>';}
+function findDoc(kind,no){return(kind==='견적서'?quotes:invHist).find(d=>d.no===no);}
+function openDocById(kind,no){const d=findDoc(kind,no);if(d)openDoc(d);}
+function delDoc(kind,no){if(!confirm('문서 '+no+' 을 삭제할까요?'))return;const arr=kind==='견적서'?quotes:invHist;const i=arr.findIndex(d=>d.no===no);if(i>=0)arr.splice(i,1);save();render();}
+function quoteToInvoice(no){const q=findDoc('견적서',no);if(!q)return;const doc=makeDoc('명세서',q.cust,q.items,q.disc,q.remark+' (견적 '+no+' 전환)');q.items.forEach(x=>{ioList.push({date:todayStr(),type:'출고',pn:x.pn,qty:x.qty,price:x.price,cust:q.cust,remark:'견적전환'});addCustStock(q.cust,x.pn,x.qty);});invHist.push(doc);save();render();openDoc(doc);}
+function openDoc(d){const w=window.open('','_blank');if(!w)return;const rows=d.items.map((x,i)=>`<tr><td>${i+1}</td><td>${x.pn}</td><td>${escapeHtml(x.name||'')}</td><td>${x.qty}</td><td>${fmt(x.price)}</td><td>${fmt(x.qty*x.price)}</td><td>${fmt(Math.round(x.qty*x.price*0.1))}</td><td><b>${fmt(x.qty*x.price*1.1)}</b></td></tr>`).join('');
+ w.document.write(`<html><head><meta charset="utf-8"><title>${d.kind} ${d.no}</title><style>body{font-family:'Malgun Gothic',sans-serif;padding:30px;color:#222}h1{font-size:22px;text-align:center;margin-bottom:4px}h2{font-size:13px;text-align:center;color:#666;font-weight:normal;margin-bottom:20px}.meta{display:flex;justify-content:space-between;margin:14px 0;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:7px}th{background:#F0F4F8;text-align:center}td.num{text-align:right}tfoot td{font-weight:bold}.sum{margin-top:16px;text-align:right;font-size:15px}.foot{margin-top:26px;font-size:11px;color:#777}button{padding:8px 18px;margin:10px 0}@media print{button{display:none}}</style></head><body><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><h1>서정오토케어 ${d.kind}</h1><h2>Seojeong Auto Care · 차량부품 재고·검색 프로그램</h2><div class="meta"><div>문서번호: <b>${d.no}</b><br>일자: ${d.date}<br>구분: ${d.kind}${d.disc?` · 거래처 할인 ${d.disc}%`:''}</div><div>거래처: <b>${escapeHtml(d.cust||'-')}</b><br>사업자: ${escapeHtml(d.biz||'-')}<br>비고: ${escapeHtml(d.remark||'-')}</div></div><table><thead><tr><th>No</th><th>자사품번</th><th>적용/규격</th><th>수량</th><th>단가</th><th>공급가</th><th>부가세</th><th>합계</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" style="text-align:right;">합계</td><td class="num">${fmt(d.sup)}</td><td class="num">${fmt(d.vat)}</td><td class="num"><b>${fmt(d.total)}</b></td></tr></tfoot></table><div class="sum">총합계: <b style="color:#C00000;font-size:18px;">${fmt(d.total)}원</b></div><div class="foot">본 문서는 서정오토케어 통합 프로그램(V18)에서 자동 발행되었습니다. 공급가 기준 부가세 10% 별도/포함 표기입니다.</div></body></html>`);w.document.close();}
+
+/* ================= 거래처 관리 / 거래처 재고 ================= */
+function renderCust(){if(!document.getElementById('custBody'))return;const q=(document.getElementById('custSearch').value||'').toLowerCase();const list=customers.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.code||'').toLowerCase().includes(q)||(c.tel||'').includes(q));
+ document.getElementById('custCount').textContent=list.length+' / '+customers.length+'거래처';
+ document.getElementById('custBody').innerHTML=list.length?list.map(c=>{const qty=Object.values(custStock[c.name]||{}).reduce((s,v)=>s+Number(v)||0,0);return `<tr><td>${c.code||''}</td><td><b>${escapeHtml(c.name)}</b></td><td>${escapeHtml(c.tel||'')}</td><td>${escapeHtml(c.biz||'')}</td><td><span class="badge 양호">${c.disc||0}%</span></td><td><b>${qty}</b></td><td style="font-size:11px;">${escapeHtml(c.note||'')}</td><td class="no-print"><button class="btn gray" style="padding:3px 8px;font-size:11px;" onclick="editCust('${(c.code||c.name).replace(/'/g,"\\'")}')">수정</button> <button class="btn danger" style="padding:3px 8px;font-size:11px;" onclick="delCust('${(c.code||c.name).replace(/'/g,"\\'")}')">삭제</button></td></tr>`;}).join(''):'<tr><td colspan="8" class="empty">등록된 거래처가 없습니다. 상단 폼에서 추가하거나 엑셀로 업로드하세요.</td></tr>';
+ const sel=document.getElementById('histCustSel');if(sel){const cur=sel.value;sel.innerHTML='<option value="">전체 거래처</option>'+customers.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur;}}
+function saveCust(){const code=document.getElementById('custCode').value.trim(),name=document.getElementById('custName').value.trim();if(!name){alert('상호(거래처명)은 필수입니다.');return;}const editKey=document.getElementById('custEditCode').value;const data={code:code||('C'+String(customers.length+1).padStart(3,'0')),name,tel:document.getElementById('custTel').value.trim(),biz:document.getElementById('custBiz').value.trim(),disc:Number(document.getElementById('custDisc').value)||0,note:document.getElementById('custNote').value.trim()};
+ const existed=editKey!=='';const i=customers.findIndex(c=>(c.code===editKey||c.name===editKey));if(i>=0)customers[i]=Object.assign({},customers[i],data);else{if(customers.find(c=>c.name===name)){alert('이미 등록된 거래처명입니다.');return;}customers.push(data);}save();custFormReset();render();alert(existed?'✅ 거래처 정보가 수정되었습니다.':'✅ 거래처가 추가되었습니다.');}
+function editCust(key){const c=customers.find(c=>c.code===key||c.name===key);if(!c){alert('해당 거래처를 찾을 수 없습니다.');return;}document.getElementById('custEditCode').value=c.code||c.name;document.getElementById('custCode').value=c.code||'';document.getElementById('custName').value=c.name;document.getElementById('custTel').value=c.tel||'';document.getElementById('custBiz').value=c.biz||'';document.getElementById('custDisc').value=c.disc||0;document.getElementById('custNote').value=c.note||'';document.getElementById('custFormTitle').textContent='✏️ 거래처 수정: '+c.name;document.getElementById('custFormTitle').scrollIntoView({behavior:'smooth',block:'center'});}
+function delCust(key){if(!confirm('거래처를 삭제할까요? (보유 재고 기록은 유지됩니다)'))return;const i=customers.findIndex(c=>c.code===key||c.name===key);if(i>=0)customers.splice(i,1);save();render();}
+function custFormReset(){['custCode','custName','custTel','custBiz','custNote'].forEach(id=>document.getElementById(id).value='');document.getElementById('custDisc').value=0;document.getElementById('custEditCode').value='';document.getElementById('custFormTitle').textContent='➕ 거래처 추가';}
+function renderCustStock(){if(!document.getElementById('custStockBody'))return;const rows=[];Object.entries(custStock).forEach(([cust,d])=>Object.entries(d).forEach(([pn,qty])=>{const m=findMasterByPN(pn);let last='';const logs=ioList.filter(r=>r.cust===cust&&r.pn===pn).sort((a,b)=>b.date.localeCompare(a.date));if(logs[0])last=logs[0].date+' '+logs[0].type;rows.push({cust,pn,qty,m,last});}));
+ document.getElementById('custStockBody').innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.cust)}</td><td><b>${r.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(r.m?(r.m.model||r.m.cat):'')}</td><td><b>${r.qty}</b></td><td>${r.m?fmt(r.m.sell):'-'}</td><td>${r.m?fmt(priceFor(r.m,r.cust)):'-'}</td><td style="font-size:11px;color:#777;">${r.last}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">거래처 보유 재고가 없습니다. 판매 출고 시 자동 입고됩니다.</td></tr>';}
+function renderCustHist(){if(!document.getElementById('histBody'))return;const cust=document.getElementById('histCustSel').value,from=document.getElementById('histFrom').value||'1900-01-01',to=document.getElementById('histTo').value||'2099-12-31';
+ const list=ioList.filter(r=>(!cust||r.cust===cust)&&r.date>=from&&r.date<=to);let qty=0,amt=0;const body=list.slice().reverse().map(r=>{qty+=Number(r.qty);amt+=Number(r.qty)*Number(r.price);const m=findMasterByPN(r.pn);return `<tr><td>${r.date}</td><td><span class="badge ${r.type==='입고'||r.type==='반품입고'?'양호':'품절'}">${r.type}</span></td><td><b>${r.pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(r.m?(r.m.model||r.m.cat):(r.remark||''))}</td><td>${r.qty}</td><td>${fmt(r.price)}</td><td>${fmt(r.qty*r.price)}</td><td style="font-size:11px;">${escapeHtml(r.remark||'')}</td></tr>`;}).join('');
+ document.getElementById('histBody').innerHTML=body||'<tr><td colspan="8" class="empty">해당 기간 이력이 없습니다.</td></tr>';document.getElementById('histSummary').textContent=`수량 ${fmt(qty)} · 금액 ${fmt(amt)}원 (${list.length}건)`;}
+function renderMystock(){if(!document.getElementById('msBody'))return;const name=document.getElementById('msCust').value.trim();const d=custStock[name]||{};const entries=Object.entries(d);let qty=0;entries.forEach(([,q])=>qty+=Number(q)||0);document.getElementById('msSummary').textContent=name?`${name} · 품목 ${entries.length} · 총 ${qty}개`:'거래처명을 입력하세요.';
+ document.getElementById('msBody').innerHTML=entries.length?entries.map(([pn,q])=>{const m=findMasterByPN(pn);return `<tr><td><b>${pn}</b></td><td style="text-align:left;font-size:11.5px;">${escapeHtml(m?(m.cat+' · '+m.model):'')}</td><td><b style="color:var(--main);">${q}</b></td><td>${m?fmt(m.sell):'-'}</td><td><b style="color:var(--acc);">${m?fmt(priceFor(m,name)):'-'}</b></td><td class="no-print"><button class="btn green" style="padding:3px 9px;font-size:11px;" ${q<=0?'disabled':''} onclick="curCust='${name.replace(/'/g,"\\'")}';usePartSearch('${pn}')">사용 −1</button></td></tr>`;}).join(''):'<tr><td colspan="6" class="empty">보유 재고가 없습니다.</td></tr>';}
+
+/* ================= 차종부품DB 엑셀 파싱 ================= */
+function canonCat(s){s=String(s||'').toLowerCase().replace(/\s+/g,' ');
+ if(/air filter|에어크리너/.test(s))return'에어크리너';
+ if(/oil filter|오일필터/.test(s))return'오일필터';
+ if(/cabin filter\(내부\)|에어컨필터\(내부\)|cabin filter.*(inner|inside|내)/.test(s))return'에어컨필터(내부)';
+ if(/cabin filter\(외부\)|에어컨필터\(외부\)|cabin filter.*(outer|외)/.test(s))return'에어컨필터(외부)';
+ if(/fuel filter|연료필터/.test(s))return'연료필터';
+ if(/transmission filter|미션필터/.test(s))return'미션필터';
+ if(/brake pad.*front|패드\(앞\)/.test(s))return'브레이크패드(앞)';
+ if(/brake pad.*rear|패드\(뒤\)/.test(s))return'브레이크패드(뒤)';
+ if(/disc.*front|디스크\(앞\)/.test(s))return'브레이크디스크(앞)';
+ if(/disc.*rear|디스크\(뒤/.test(s))return'브레이크디스크(뒤)';
+ if(/wear|마모.*(앞|front)|sensor.*front/.test(s))return'브레이크마모센서(앞)';
+ if(/마모.*(뒤|rear)|sensor.*rear/.test(s))return'브레이크마모센서(뒤)';
+ return s.replace(/[()]/g,'').trim()||'기타';}
+function parseVehicleRows(rows,sheetName){const r1=rows[0]||[],r2=rows[1]||[];
+ const col=(arr,re,i0)=>{for(let i=(i0||0);i<arr.length;i++){if(re.test(String(arr[i]||'')))return i;}return null;};
+ let cV=col(r1,/차대번호/i,0);for(let i=0;i<4;i++){const v=String(r1[i]||'');if(/차대번호/.test(v)&&!/전체/.test(v)){cV=i;break;}}if(cV==null)cV=col(r1,/VIN/i,0);
+ const cFull=col(r1,/전체\s*차대/i,0),cB=col(r1,/Manufacturer|제조/i,0)??0;
+ const cM=col(r1,/^Model/i,0),cT=col(r1,/^Type/i,0),cY=col(r1,/^Year/i,0),cD=col(r1,/Engine Volume/i,0),cE=col(r1,/Engine Code/i,0),cH=col(r1,/^HP|마력/i,0),cO=col(r1,/엔진오일/i,0);
+ const anchors=[];for(let ci=9;ci<r1.length;ci++){const v=String(r1[ci]||'').trim();if(v&&!/P\/No|SIZE|사이즈|치수|필요수량|이미지|Image/i.test(v))anchors.push([ci,v]);}
+ const BRAND_WORDS=['mann','mahle','bosch','fram','wix','knecht','hengst','filtron','purflux','valeo','denckermann','meyle','textar','trw','brembo','sangsin','mobis'];
+ function scoreCell(v){v=String(v??'').trim();if(!v)return{};const low=v.toLowerCase(),flat=v.replace(/\s+/g,''),sc={};
+  if(/^[A-Z]{2}\d{4,5}[A-Z]$/.test(flat))sc.pn=10;
+  if(/^[1-9]$/.test(v))sc.qty=3;
+  if(/\d{6,}/.test(v)||/^[A-Z]\d{6,}$/.test(flat))sc.oe=6;
+  if(BRAND_WORDS.some(b=>low.includes(b))||/^[A-Z]{1,4}[-/]?\d{2,5}[A-Z]?$/.test(flat))sc.oth=5;
+  if(/^\d{2,3}(\s+\d{2,3}){1,3}$/.test(v))sc.dim=4;return sc;}
+ const groups=[];anchors.forEach((a,idx)=>{const a0=a[0],end=idx+1<anchors.length?anchors[idx+1][0]:r2.length;const g={label:canonCat(a[1]),cols:{}};
+  const scMap={};for(let ci=a0;ci<end;ci++){const agg={};for(let ri=2;ri<rows.length;ri++){const r=rows[ri];if(!r)continue;Object.entries(scoreCell(r[ci])).forEach(([k,s])=>agg[k]=(agg[k]||0)+s);}scMap[ci]=agg;}
+  ['pn','qty','oe','oth','dim'].forEach(cat=>{
+   if(cat==='dim'){const cands=Object.keys(scMap).map(Number).filter(ci=>!Object.values(g.cols).includes(ci)&&(scMap[ci].dim||0)>0);if(cands.length)g.cols.dim=Math.max(...cands);return;}
+   let bestCi=-1,bestS=0;for(let ci=a0;ci<end;ci++){if(Object.values(g.cols).includes(ci))continue;const s=scMap[ci][cat]||0;if(s>bestS){bestS=s;bestCi=ci;}}if(bestCi>=0)g.cols[cat]=bestCi;});
+  if(Object.keys(g.cols).length)groups.push(g);});
+ let added=0,updated=0;
+ for(let ri=2;ri<rows.length;ri++){const r=rows[ri];if(!r||cV==null)continue;let vin=String(r[cV]||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!vin)continue;const code=vin,v8=vin.slice(0,8);
+  let rec=vehicles.find(d=>d.code===code);const isNew=!rec;if(isNew){rec={code,v:v8,b:String(r[cB]||sheetName).trim(),full:'',m:'',t:'',y:'',disp:'',ec:'',hp:'',oil:'',parts:{}};vehicles.push(rec);}
+  if(cFull!=null)rec.full=String(r[cFull]||'').trim();
+  [['m',cM],['t',cT],['y',cY],['disp',cD],['ec',cE],['hp',cH],['oil',cO]].forEach(([k,c])=>{if(c!=null&&r[c]!=null&&String(r[c]).trim()!=='')rec[k]=String(r[c]).trim().replace(/\s*\n\s*/g,' ');});
+  groups.forEach(g=>{const c=g.cols;const gv=k=>c[k]!=null?String(r[c[k]]??'').trim():'';let pn=gv('pn').replace(/\s+/g,' ');if(/^(결품|n\/?a|na|-|—|none)$/i.test(pn))pn='';const dim=gv('dim').replace(/\s*\n\s*/g,' '),oe=gv('oe'),oth=gv('oth'),qty=gv('qty'),img=gv('img');if(!(pn||splitList(oe).length||splitList(oth).length||dim))return;rec.parts[g.label]={p:pn,d:dim,o:oe,t:oth,q:qty,img};});
+  isNew?added++:updated++;}
+ return{added,updated};}
+function importVehicleFile(e){const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=ev=>{try{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});let added=0,updated=0;wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});const r=parseVehicleRows(rows,sn);added+=r.added;updated+=r.updated;});save();render();alert('차종부품DB 업데이트 완료\n신규 '+added+'건 · 갱신 '+updated+'건');}catch(err){alert('파일 처리 오류: '+err.message);}e.target.value='';};rd.readAsArrayBuffer(file);}
+
+/* ================= 제품마스터 업로드 / 내보내기 ================= */
+function mapMasterRow(headers,row){const o={};headers.forEach((h,i)=>{const s=String(h||''),v=row[i];if(/서정|자사.*품번|^품번/.test(s))o.pn=String(v??'').trim();else if(/공급처.*품번|타사.*품번/.test(s))o.ar=String(v??'').trim();else if(/품목분류|분류/.test(s))o.cat=String(v??'').trim();else if(/브랜드(?!코드)/.test(s))o.brand=String(v??'').trim();else if(/모델/.test(s))o.model=String(v??'').trim().replace(/\n/g,' ');else if(/순정|oem/i.test(s))o.oem=String(v??'').trim();else if(/호환/.test(s))o.oth=String(v??'').trim().replace(/\n/g,' ');else if(/매입/.test(s))o.buy=Number(v)||0;else if(/판매/.test(s))o.sell=Number(v)||0;else if(/마진/.test(s))o.margin=Number(v)||0;else if(/공급처(?!.*품번)/.test(s))o.sup=String(v??'').trim();else if(/안전재고/.test(s))o.safe=Number(v)||0;else if(/발주/.test(s))o.order=Number(v)||0;else if(/moq/i.test(s))o.moq=Number(v)||1;else if(/리드/.test(s))o.lead=Number(v)||0;});return o;}
+function mergeMaster(o){if(!o.pn)return false;if(!o.margin&&o.buy&&o.sell)o.margin=Math.round((o.sell-o.buy)/o.sell*1000)/10;if(!o.sell&&o.buy&&o.margin)o.sell=Math.round(o.buy/(1-o.margin/100)/10)*10;const i=master.findIndex(m=>m.pn===o.pn);const base={ar:'',cat:'기타',brand:'',model:'',oem:'',oth:'',buy:0,margin:0,sell:0,sup:'',safe:5,order:10,moq:10,lead:0};if(i>=0)master[i]=Object.assign(base,master[i],o);else master.push(Object.assign(base,o));return true;}
+function importMasterFile(e){const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=ev=>{try{let rows=[];if(/\.csv$/i.test(file.name)){const txt=new TextDecoder('utf-8').decode(new Uint8Array(ev.target.result));rows=txt.split(/\r?\n/).map(l=>l.split(/\t|,/));}else{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});const sn=wb.SheetNames.find(n=>/제품|master|마스터/i.test(n))||wb.SheetNames[0];rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});}let hi=rows.findIndex(r=>r.some(c=>/품번/.test(String(c||''))));if(hi<0)hi=0;const headers=rows[hi];let ok=0;rows.slice(hi+1).forEach(r=>{if(!r||!r.some(c=>String(c??'').trim()))return;if(mergeMaster(mapMasterRow(headers,r)))ok++;});save();render();alert('제품마스터 업로드 완료: '+ok+'건');}catch(err){alert('처리 오류: '+err.message);}e.target.value='';};rd.readAsArrayBuffer(file);}
+function importPaste(){const txt=document.getElementById('pasteBox').value;if(!txt.trim()){alert('붙여넣기할 내용이 없습니다.');return;}const lines=txt.split(/\r?\n/).filter(l=>l.trim());const headers=lines[0].split(/\t|,/);let ok=0;lines.slice(1).forEach(l=>{const r=l.split(/\t|,/);if(mergeMaster(mapMasterRow(headers,r)))ok++;});save();render();alert('붙여넣기 등록 완료: '+ok+'건');document.getElementById('pasteArea').style.display='none';}
+function importCustFile(e){const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=ev=>{try{let rows=[];if(/\.csv$/i.test(file.name)){const txt=new TextDecoder('utf-8').decode(new Uint8Array(ev.target.result));rows=txt.split(/\r?\n/).map(l=>l.split(/\t|,/));}else{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});const sn=wb.SheetNames.find(n=>/거래처/i.test(n))||wb.SheetNames[0];rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});}let hi=rows.findIndex(r=>r.some(c=>/상호|거래처|코드/.test(String(c||''))));if(hi<0)hi=0;const h=rows[hi];let ok=0;rows.slice(hi+1).forEach(r=>{const g=re=>{for(let i=0;i<h.length;i++)if(re.test(String(h[i]||'')))return r[i];return '';};const name=String(g(/상호|이름|거래처/)||'').trim();if(!name)return;const data={code:String(g(/코드/)||'').trim()||('C'+String(customers.length+1).padStart(3,'0')),name,tel:String(g(/전화|연락/)||'').trim(),biz:String(g(/사업자/)||'').trim(),disc:Number(g(/할인/)||0)||0,note:String(g(/비고/)||'').trim()};const i=customers.findIndex(c=>c.name===name);if(i>=0)customers[i]=Object.assign(customers[i],data);else customers.push(data);ok++;});save();render();alert('거래처 업로드 완료: '+ok+'건');}catch(err){alert('처리 오류: '+err.message);}e.target.value='';};rd.readAsArrayBuffer(file);}
+function download(name,text,type){const b=new Blob(['﻿'+text],{type:type||'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+function exportCSV(kind){let head=[],lines=[];
+ if(kind==='master'){head=['자사품번','공급처품번','품목분류','브랜드','적용모델','OE','호환','매입가','마진율','판매가','공급처','안전재고','발주점','MOQ'];lines=master.map(m=>[m.pn,m.ar,m.cat,m.brand,m.model,m.oem,m.oth,m.buy,m.margin,m.sell,m.safe,m.order,m.moq].join(','));}
+ else if(kind==='stock'){head=['품번','모델','분류','본사재고','안전재고','상태','발주수량','매입가','재고금액'];lines=master.map(m=>[m.pn,m.model,m.cat,getStock(m.pn),m.safe,getStatus(m),getOrderQty(m),m.buy,getStock(m.pn)*m.buy].join(','));}
+ else if(kind==='order'){head=['품번','모델','현재고','발주수량','매입단가','예상금액','공급처'];lines=master.filter(m=>getOrderQty(m)>0).map(m=>[m.pn,m.model,getStock(m.pn),getOrderQty(m),m.buy,getOrderQty(m)*m.buy,m.sup].join(','));}
+ download('서정오토케어_'+kind+'.csv',[head.join(','),...lines].join('\n'));}
+function exportAllJSON(){const data={app:'sjc2',ver:1,vehicles,master,customers,ioList,custStock,quotes,invHist};const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='서정오토케어_전체백업_'+todayStr()+'.json';a.click();}
+function importJSON(e){const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.vehicles)vehicles=d.vehicles;if(d.master)master=d.master;if(d.customers)customers=d.customers;if(d.ioList)ioList=d.ioList;if(d.custStock)custStock=d.custStock;if(d.quotes)quotes=d.quotes;if(d.invHist)invHist=d.invHist;save();render();alert('백업 복원 완료');}catch(err){alert('JSON 형식 오류: '+err.message);}e.target.value='';};rd.readAsText(file);}
+function exportWorkbookXLSX(){const wb=XLSX.utils.book_new();
+ const vAoa=[['브랜드','차대번호접두','전체VIN','모델','타입','연식','배기량','엔진코드','마력','오일량','분류','자사품번','필요수량','SIZE','OE P/No','Other P/No']];
+ vehicles.forEach(v=>Object.entries(v.parts||{}).forEach(([k,f])=>vAoa.push([v.b,v.v,v.full,v.m,v.t,v.y,v.disp,v.ec,v.hp,v.oil,k,f.p,f.q,f.d,f.o,f.t])));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(vAoa),'차종부품DB');
+ const mAoa=[['자사품번','공급처품번','품목분류','브랜드','적용모델','OE','호환','매입가','마진율','판매가','공급처','안전재고','발주점','MOQ'],...master.map(m=>[m.pn,m.ar,m.cat,m.brand,m.model,m.oem,m.oth,m.buy,m.margin,m.sell,m.safe,m.order,m.moq])];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(mAoa),'제품마스터');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['코드','상호','전화','사업자','할인율%','비고'],...customers.map(c=>[c.code,c.name,c.tel,c.biz,c.disc,c.note])]),'거래처');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['날짜','구분','품번','수량','단가','거래처','비고'],...ioList.map(r=>[r.date,r.type,r.pn,r.qty,r.price,r.cust,r.remark])]),'본사입출고');
+ const cAoa=[['거래처','품번','보유수량'],...Object.entries(custStock).flatMap(([c,d])=>Object.entries(d).map(([pn,q])=>[c,pn,q]))];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cAoa),'거래처재고');
+ XLSX.writeFile(wb,'서정오토케어_엑셀백업_'+todayStr()+'.xlsx');}
+function renderAdmin(){if(!document.getElementById('bkVeh'))return;document.getElementById('bkVeh').textContent=vehicles.length;document.getElementById('bkMaster').textContent=master.length;document.getElementById('bkCust').textContent=customers.length;document.getElementById('bkIO').textContent=ioList.length;renderIOStats();}
+function resetAll(){if(!confirm('정말 모든 데이터를 초기화할까요? (백업을 먼저 다운로드하세요)'))return;if(!confirm('한번 더 확인: 삭제 후 복구할 수 없습니다. 초기화할까요?'))return;Object.values(K).forEach(k=>localStorage.removeItem(k));location.reload();}
+
+/* ================= 전체 렌더 / 초기화 ================= */
+function render(){renderDash();renderStock();renderOrder();renderIO();renderMaster();renderAdmin();renderInvTable();renderQuoteTable();renderDocs();renderCust();renderCustStock();renderCustHist();renderMystock();renderVinCatBar();renderVinHist();updateCartBadge();refreshDiscLabels();}
+document.addEventListener('DOMContentLoaded',()=>{
+ document.getElementById('today').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+ attachAC('vinCust',custSource,it=>{curCust=it.name;localStorage.setItem(K.cust,curCust);['qtCust','invCust','cartCustName'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=it.name;});refreshDiscLabels();doSearch();});
+ attachAC('invCust',custSource,it=>{document.getElementById('invCust').value=it.name;refreshDiscLabels();renderInvTable();});
+ attachAC('qtCust',custSource,it=>{document.getElementById('qtCust').value=it.name;refreshDiscLabels();renderQuoteTable();});
+ attachAC('cartCustName',custSource,it=>loadCart(it.name));
+ attachAC('msCust',custSource,it=>{curCust=it.name;document.getElementById('msCust').value=it.name;renderMystock();});
+ attachAC('invPn',masterSource,it=>{document.getElementById('invPn').value=it.name;},()=>invAdd());
+ attachAC('qtPn',masterSource,it=>{document.getElementById('qtPn').value=it.name;},()=>quoteAdd());
+ const vc=document.getElementById('vinCust');if(vc)vc.addEventListener('input',()=>{curCust=vc.value.trim();refreshDiscLabels();});
+ const mc=document.getElementById('msCust');if(mc)mc.addEventListener('input',()=>{curCust=mc.value.trim();renderMystock();});
+ document.getElementById('vinInput').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+ setMode(mode);render();
+});
+
+</script>
+</body>
+</html>
