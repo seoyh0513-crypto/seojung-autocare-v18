@@ -278,8 +278,16 @@ details.hintbox div{margin-top:6px;line-height:1.6}
     <!-- 거래처 관리 -->
     <div class="tab" id="tab-cust">
       <details class="hintbox"><summary>거래처 등록 안내</summary><div>상호·연락처·<b>기본 할인율(%)</b>을 저장하면 명세서/견적서/검색에서 자동 할인가가 표시됩니다. 아래에서 거래처별 보유 재고를 조회할 수 있습니다.</div></details>
-      <div class="card" style="padding:16px;margin-bottom:14px;">
-        <div style="font-weight:bold;color:var(--main);margin-bottom:10px;" id="custFormTitle">➕ 거래처 추가</div>
+      <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn primary" onclick="toggleCustForm(true)">➕ 거래처 추가</button>
+        <button class="btn gray" onclick="document.getElementById('custFile').click()">📤 거래처 엑셀/CSV 업로드</button>
+        <input type="file" id="custFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importCustFile(event)">
+      </div>
+      <div class="card" id="custFormCard" style="padding:16px;margin-bottom:14px;display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+          <div style="font-weight:bold;color:var(--main);" id="custFormTitle">➕ 거래처 추가</div>
+          <button class="btn gray" style="padding:4px 10px;font-size:12px;" onclick="toggleCustForm(false)">닫기</button>
+        </div>
         <input type="hidden" id="custEditCode" value="">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 16px;">
           <div class="form-row" style="margin:0;"><label>거래처 코드 <span style="font-weight:normal;color:#888;">(예: C003 · 비우면 자동 부여)</span></label><input type="text" id="custCode" placeholder="예: C003"></div>
@@ -292,8 +300,6 @@ details.hintbox div{margin-top:6px;line-height:1.6}
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn primary" onclick="saveCust()">💾 저장</button>
           <button class="btn gray" onclick="custFormReset()">폼 초기화</button>
-          <button class="btn gray" onclick="document.getElementById('custFile').click()">📤 거래처 엑셀/CSV 업로드</button>
-          <input type="file" id="custFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importCustFile(event)">
         </div>
       </div>
       <div class="card" style="padding:16px;">
@@ -835,6 +841,8 @@ function openDoc(d){const w=window.open('','_blank');if(!w)return;const rows=d.i
 /* ================= 거래처 관리 / 거래처 재고 ================= */
 function custSearchInput(){custView=document.getElementById('custSearch').value.trim();render();}
 function setCustView(name){custView=name||'';const el=document.getElementById('custSearch');if(el)el.value=custView;render();}
+function toggleCustForm(show){const card=document.getElementById('custFormCard');if(!card)return;card.style.display=show?'':'none';if(show)setTimeout(()=>document.getElementById('custName').focus(),80);}
+function custMatchScore(c,q){if(!q)return 0;const n=(c.name||'').toLowerCase(),code=(c.code||'').toLowerCase(),tel=(c.tel||'').toLowerCase();if(n.startsWith(q))return 0;if(code.startsWith(q))return 1;if(n.includes(q))return 2;if(code.includes(q))return 3;if(tel.includes(q))return 4;return 9;}
 function syncCustFilterLabels(filter){
   const label=filter?`조회: ${filter}`:'전체 거래처';
   const st=document.getElementById('custStockFilter');if(st)st.textContent=filter?` · ${filter} 필터`:'';
@@ -843,13 +851,15 @@ function syncCustFilterLabels(filter){
   const hs=document.getElementById('histCustSel');if(hs)hs.value=filter;
   const ps=document.getElementById('payCustSel');if(ps)ps.value=filter;
 }
-function renderCust(){if(!document.getElementById('custBody'))return;const filter=currentCustFilter();custView=filter;const q=filter.toLowerCase();const list=customers.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.code||'').toLowerCase().includes(q)||(c.tel||'').includes(q));
- document.getElementById('custCount').textContent=list.length+' / '+customers.length+'거래처';
- document.getElementById('custBody').innerHTML=list.length?list.map(c=>{const qty=Object.values(custStock[c.name]||{}).reduce((s,v)=>s+Number(v)||0,0);const bal=balanceOf(c.name);const balTxt=bal>0?`<b style="color:#C00000;">${fmt(bal)}원</b>`:(bal<0?`<span style="color:#2E7D32;">입금초과 ${fmt(-bal)}원</span>`:'<span style="color:#2E7D32;">0</span>');return `<tr><td>${c.code||''}</td><td style="cursor:pointer;" title="클릭하면 아래 재고·이력·입금을 같은 거래처로 필터링합니다" onclick="setCustView('${(c.name||'').replace(/'/g,"\\'")}')"><b>${escapeHtml(c.name)}</b></td><td>${escapeHtml(c.tel||'')}</td><td>${escapeHtml(c.biz||'')}</td><td><span class="badge 양호">${c.disc||0}%</span></td><td><b>${qty}</b></td><td>${balTxt}</td><td style="font-size:11px;">${escapeHtml(c.note||'')}</td><td class="no-print"><button class="btn gray" style="padding:3px 8px;font-size:11px;" onclick="editCust('${(c.code||c.name).replace(/'/g,"\\'")}')">수정</button> <button class="btn danger" style="padding:3px 8px;font-size:11px;" onclick="delCust('${(c.code||c.name).replace(/'/g,"\\'")}')">삭제</button></td></tr>`;}).join(''):'<tr><td colspan="9" class="empty">등록된 거래처가 없습니다. 상단 폼에서 추가하거나 엑셀로 업로드하세요.</td></tr>';
+function renderCust(){if(!document.getElementById('custBody'))return;const filter=currentCustFilter();custView=filter;const q=filter.toLowerCase();const all=customers.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.code||'').toLowerCase().includes(q)||(c.tel||'').includes(q)).sort((a,b)=>custMatchScore(a,q)-custMatchScore(b,q)||String(a.name||'').localeCompare(String(b.name||''),'ko'));const list=all.slice(0,20);
+ document.getElementById('custCount').textContent=all.length>list.length?`상위 ${list.length}개 표시 / 전체 ${all.length}거래처`:`${all.length} / ${customers.length}거래처`;
+ const rows=list.map(c=>{const qty=Object.values(custStock[c.name]||{}).reduce((s,v)=>s+Number(v)||0,0);const bal=balanceOf(c.name);const balTxt=bal>0?`<b style="color:#C00000;">${fmt(bal)}원</b>`:(bal<0?`<span style="color:#2E7D32;">입금초과 ${fmt(-bal)}원</span>`:'<span style="color:#2E7D32;">0</span>');return `<tr><td>${c.code||''}</td><td style="cursor:pointer;" title="클릭하면 아래 재고·이력·입금을 같은 거래처로 필터링합니다" onclick="setCustView('${(c.name||'').replace(/'/g,"\\'")}')"><b>${escapeHtml(c.name)}</b></td><td>${escapeHtml(c.tel||'')}</td><td>${escapeHtml(c.biz||'')}</td><td><span class="badge 양호">${c.disc||0}%</span></td><td><b>${qty}</b></td><td>${balTxt}</td><td style="font-size:11px;">${escapeHtml(c.note||'')}</td><td class="no-print"><button class="btn gray" style="padding:3px 8px;font-size:11px;" onclick="editCust('${(c.code||c.name).replace(/'/g,"\\'")}')">수정</button> <button class="btn danger" style="padding:3px 8px;font-size:11px;" onclick="delCust('${(c.code||c.name).replace(/'/g,"\\'")}')">삭제</button></td></tr>`;}).join('');
+ const more=all.length>list.length?`<tr><td colspan="9" class="empty">검색과 일치하는 ${all.length}건 중 상위 ${list.length}건만 표시됩니다. 상호·코드·전화 일부를 더 입력하면 좁혀집니다.</td></tr>`:'';
+ document.getElementById('custBody').innerHTML=(list.length?rows+more:'<tr><td colspan="9" class="empty">일치하는 거래처가 없습니다. [거래처 추가] 또는 엑셀로 업로드하세요.</td></tr>');
  const sel=document.getElementById('histCustSel');if(sel){const cur=sel.value;sel.innerHTML='<option value="">전체 거래처</option>'+customers.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur;}}
 function saveCust(){const code=document.getElementById('custCode').value.trim(),name=document.getElementById('custName').value.trim();if(!name){alert('상호(거래처명)은 필수입니다.');return;}const editKey=document.getElementById('custEditCode').value;const data={code:code||('C'+String(customers.length+1).padStart(3,'0')),name,tel:document.getElementById('custTel').value.trim(),biz:document.getElementById('custBiz').value.trim(),disc:Number(document.getElementById('custDisc').value)||0,note:document.getElementById('custNote').value.trim()};
- const existed=editKey!=='';const i=customers.findIndex(c=>(c.code===editKey||c.name===editKey));if(i>=0)customers[i]=Object.assign({},customers[i],data);else{if(customers.find(c=>c.name===name)){alert('이미 등록된 거래처명입니다.');return;}customers.push(data);}save();custFormReset();setCustView(name);alert(existed?'✅ 거래처 정보가 수정되었습니다.':'✅ 거래처가 추가되었습니다.');}
-function editCust(key){const c=customers.find(c=>c.code===key||c.name===key);if(!c){alert('해당 거래처를 찾을 수 없습니다.');return;}document.getElementById('custEditCode').value=c.code||c.name;document.getElementById('custCode').value=c.code||'';document.getElementById('custName').value=c.name;document.getElementById('custTel').value=c.tel||'';document.getElementById('custBiz').value=c.biz||'';document.getElementById('custDisc').value=c.disc||0;document.getElementById('custNote').value=c.note||'';document.getElementById('custFormTitle').textContent='✏️ 거래처 수정: '+c.name;document.getElementById('custFormTitle').scrollIntoView({behavior:'smooth',block:'center'});}
+ const existed=editKey!=='';const i=customers.findIndex(c=>(c.code===editKey||c.name===editKey));if(i>=0)customers[i]=Object.assign({},customers[i],data);else{if(customers.find(c=>c.name===name)){alert('이미 등록된 거래처명입니다.');return;}customers.push(data);}save();custFormReset();toggleCustForm(false);setCustView(name);alert(existed?'✅ 거래처 정보가 수정되었습니다.':'✅ 거래처가 추가되었습니다.');}
+function editCust(key){const c=customers.find(c=>c.code===key||c.name===key);if(!c){alert('해당 거래처를 찾을 수 없습니다.');return;}document.getElementById('custEditCode').value=c.code||c.name;document.getElementById('custCode').value=c.code||'';document.getElementById('custName').value=c.name;document.getElementById('custTel').value=c.tel||'';document.getElementById('custBiz').value=c.biz||'';document.getElementById('custDisc').value=c.disc||0;document.getElementById('custNote').value=c.note||'';document.getElementById('custFormTitle').textContent='✏️ 거래처 수정: '+c.name;toggleCustForm(true);document.getElementById('custFormTitle').scrollIntoView({behavior:'smooth',block:'center'});}
 function delCust(key){if(!confirm('거래처를 삭제할까요? (보유 재고 기록은 유지됩니다)'))return;const i=customers.findIndex(c=>c.code===key||c.name===key);if(i>=0)customers.splice(i,1);if(custView===key||custView===(customers[i]&&customers[i].name)){custView='';const el=document.getElementById('custSearch');if(el)el.value='';}save();render();}
 function custFormReset(){['custCode','custName','custTel','custBiz','custNote'].forEach(id=>document.getElementById(id).value='');document.getElementById('custDisc').value=0;document.getElementById('custEditCode').value='';document.getElementById('custFormTitle').textContent='➕ 거래처 추가';}
 function renderCustStock(){if(!document.getElementById('custStockBody'))return;const filter=currentCustFilter();syncCustFilterLabels(filter);const rows=[];Object.entries(custStock).forEach(([cust,d])=>{if(!custMatches(cust,filter))return;Object.entries(d).forEach(([pn,qty])=>{const m=findMasterByPN(pn);let last='';const logs=ioList.filter(r=>r.cust===cust&&r.pn===pn).sort((a,b)=>b.date.localeCompare(a.date));if(logs[0])last=logs[0].date+' '+logs[0].type;rows.push({cust,pn,qty,m,last});});});
@@ -973,7 +983,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const vc=document.getElementById('vinCust');if(vc)vc.addEventListener('input',()=>{curCust=vc.value.trim();refreshDiscLabels();});
  const mc=document.getElementById('msCust');if(mc)mc.addEventListener('input',()=>{curCust=mc.value.trim();renderMystock();});
  document.getElementById('vinInput').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
- setMode(mode);render();
+ toggleCustForm(false);setMode(mode);render();
 });
 
 </script>
